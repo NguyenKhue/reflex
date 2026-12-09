@@ -1,0 +1,10 @@
+---
+id: matching/check
+identify:
+  anyText:
+    - Check your headphones
+    - Kiểm tra tai nghe
+inputs: []
+---
+SM-02, the headphone check: a short tone on the left, then on the right. The user answers which side; answering the
+side that played twice moves on. (Settings has "Check headphones when starting", which does not contain this text.)

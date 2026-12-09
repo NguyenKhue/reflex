@@ -9,7 +9,11 @@ inputs: []
 options: { legTimeoutMs: 120000, stepTimeoutMs: 70000 }
 start: { launch: fresh }
 flow:
-  - { at: main/onboarding, to: main/listen }
+  - { at: main/onboarding, to: main/onboarding_where }
+  - { at: main/onboarding_where, to: main/onboarding_when }
+  - { at: main/onboarding_when, to: main/onboarding_sounds }
+  - { at: main/onboarding_sounds, to: main/onboarding_mix }
+  - { at: main/onboarding_mix, to: main/listen }
   - { at: main/listen, to: main/you }
   - { at: main/you, to: main/text_size }
   - { at: main/text_size, to: main/you }

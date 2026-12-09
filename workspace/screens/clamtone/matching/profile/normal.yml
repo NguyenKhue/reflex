@@ -1,0 +1,5 @@
+- to: matching/preview
+  intent: "Start the free one-minute preview of the cut sound"
+  steps:
+    - { tool: tap_text, args: { text: ["Hear it free for a minute", "Nghe thử miễn phí 1 phút", "Hear it again", "Nghe lại"], exact: true } }
+  status: draft

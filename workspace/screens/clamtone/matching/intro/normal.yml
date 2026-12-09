@@ -1,0 +1,5 @@
+- to: matching/check
+  intent: "Start sound matching"
+  steps:
+    - { tool: tap_text, args: { text: ["Start", "Bắt đầu"], exact: true } }
+  status: draft

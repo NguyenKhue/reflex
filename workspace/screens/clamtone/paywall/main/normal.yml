@@ -1,0 +1,5 @@
+- to: matching/profile
+  intent: "Close Premium without buying"
+  steps:
+    - { tool: tap_text, args: { text: ["Close", "Đóng"], exact: true } }
+  status: draft

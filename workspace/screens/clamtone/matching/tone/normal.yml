@@ -1,0 +1,5 @@
+- to: matching/fine
+  intent: "Accept the first candidate tone"
+  steps:
+    - { tool: tap_text, args: { text: ["Yes, that is it", "Đúng, chính nó"], exact: true } }
+  status: draft

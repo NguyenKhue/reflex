@@ -1,11 +1,11 @@
 ---
 id: main/text_size
 identify:
-  allText:
+  anyText:
     - Text size
   noneText:
-    - Measure it
-    - Keep playing in background
+    - Listening safely
+    - An toàn khi nghe
 inputs: []
 ---
 Text size setting, opened from the You tab. Read-only in plans.

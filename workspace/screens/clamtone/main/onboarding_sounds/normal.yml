@@ -1,0 +1,5 @@
+- to: main/onboarding_mix
+  intent: "Skip the sounds question"
+  steps:
+    - { tool: tap_text, args: { text: ["Skip", "Bỏ qua"], exact: true } }
+  status: draft
