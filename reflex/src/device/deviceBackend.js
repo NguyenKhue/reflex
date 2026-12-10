@@ -25,6 +25,10 @@ const SNAPSHOT_TIMEOUT_MS = Number(process.env.REFLEX_SNAPSHOT_TIMEOUT_MS) > 0 ?
  * windows" (0.21.12, emulator).
  */
 const NO_APP_CONTENT = /(insufficient (foreground )?app(lication)?( window)? content|only non-application windows)/i;
+// A settling action waits at most this long for a quiet UI. 8 s (the action timeout) made every press on
+// ClamTone's Listen take 6 s, its wave never resting; 2 s still lets a screen change land before the next
+// read, and the flow polls for its target screen anyway (measured on SM-M215F, 2026-12-10).
+const SETTLE_TIMEOUT_MS = 2000;
 const SYSTEM_UI_DUMP = '/sdcard/reflex-window.xml';
 const ADB_MAX_BUFFER = 32 * 1024 * 1024;
 // adb `input text` types ASCII only; anything else (dấu tiếng Việt) must go through the client.
@@ -237,6 +241,10 @@ function createDeviceBackend({
   adbPath = 'adb',
   settleQuietMs = 250,
   actionTimeoutMs = 8000,
+  // How long a settling action waits for the UI to go quiet. An app with ambient motion (a wave
+  // that runs until 5 s without a touch) is never quiet, so every press would wait out the whole
+  // deadline; REFLEX_SETTLE_TIMEOUT_MS overrides it.
+  settleTimeoutMs = Number(process.env.REFLEX_SETTLE_TIMEOUT_MS) > 0 ? Number(process.env.REFLEX_SETTLE_TIMEOUT_MS) : Math.min(actionTimeoutMs, SETTLE_TIMEOUT_MS),
   // Typing through adb is instant (no settle, no snapshot) where the client fill costs
   // seconds. iOS has no adb, so the default follows the platform.
   fastInput = platform === 'android',
@@ -255,7 +263,7 @@ function createDeviceBackend({
   }
 
   function settleOptions() {
-    return { settle: true, settleQuietMs, timeoutMs: actionTimeoutMs };
+    return { settle: true, settleQuietMs, timeoutMs: settleTimeoutMs };
   }
 
   // The client is created on first use, never at construction: constructing a backend
@@ -286,7 +294,9 @@ function createDeviceBackend({
 
   function adb(args) {
     const argv = serial ? ['-s', serial, ...args] : args;
-    return execFile(adbPath, argv, { encoding: 'utf8', maxBuffer: ADB_MAX_BUFFER });
+    // stderr is captured, not inherited: a best-effort command that fails (a permission an older
+    // Android does not know) must not print a Java stack trace into the run log; it is on error.stderr.
+    return execFile(adbPath, argv, { encoding: 'utf8', maxBuffer: ADB_MAX_BUFFER, stdio: ['ignore', 'pipe', 'pipe'] });
   }
 
   /**

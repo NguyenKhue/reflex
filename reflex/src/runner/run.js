@@ -326,11 +326,13 @@ async function execute({
   let jev = null;
   let settingsBefore = null;
   let settingsTool = null;
+  let timing = null;
 
   try {
     if (!process.env.AGENT_DEVICE_DAEMON_IDLE_TIMEOUT_MS) process.env.AGENT_DEVICE_DAEMON_IDLE_TIMEOUT_MS = DAEMON_IDLE_MS;
     backend = deps.createBackend({ platform, serial, udid, session: runId, appId: target.package });
     summary.device = backend.meta();
+    timing = require('./timing').timeBackend(backend);
     settingsTool = deps.deviceSettings || (summary.device.backend === 'agent-device' ? require('../device/deviceSettings') : null);
     if (platform === 'android' && summary.device.serial && settingsTool) {
       try {
@@ -591,6 +593,10 @@ async function execute({
   }));
   summary.jev = jev ? jev.stats() : null;
   summary.duration_ms = Date.now() - startedAt;
+  if (timing) {
+    summary.deviceTime = timing.report();
+    log(`device time: ${require('./timing').describeTiming(summary.deviceTime)}`);
+  }
   // The ledger is a convenience: a failure to write it must never change the verdict (same rule as the report and knowledge writes).
   try {
     require('../metrics/ledger').appendRun(workspace.root(), summary);

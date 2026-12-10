@@ -421,3 +421,16 @@ test('a ref that never comes to rest is pressed at the centre of its box (agent-
   client.interactions.press = async () => { throw new Error('Invalid ref'); };
   await assert.rejects(() => backend.press(moving), /Invalid ref/);
 });
+
+test('a settling action waits at most 2 s for a quiet UI by default, never past the action timeout', async () => {
+  const client = fakeClient();
+  const backend = createDeviceBackend({ platform: 'android', serial: SERIAL, appId: APP, clientFactory: () => client });
+  await backend.press({ x: 1, y: 2 });
+  assert.equal(client.calls.press[0].timeoutMs, 2000);
+  const tight = fakeClient();
+  await createDeviceBackend({ platform: 'android', serial: SERIAL, appId: APP, clientFactory: () => tight, actionTimeoutMs: 500 }).press({ x: 1, y: 2 });
+  assert.equal(tight.calls.press[0].timeoutMs, 500);
+  const set = fakeClient();
+  await createDeviceBackend({ platform: 'android', serial: SERIAL, appId: APP, clientFactory: () => set, settleTimeoutMs: 4000 }).press({ x: 1, y: 2 });
+  assert.equal(set.calls.press[0].timeoutMs, 4000);
+});
