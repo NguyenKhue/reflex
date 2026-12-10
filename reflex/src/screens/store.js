@@ -12,6 +12,7 @@ const YAML = require('yaml');
 const { parseFrontMatter } = require('../plan/loader');
 const { validateIdentify, validateCase, validateException, validateRoutes } = require('./schema');
 const { statsFileOf, statsKeyOf, readStats } = require('./stats');
+const { loadStrings, expandStrings, hasRef } = require('./strings');
 
 /** A verified case wins over a learned guess, a learned one over a draft; then the longer streak. */
 const STATUS_RANK = { verified: 0, learned: 1, draft: 2 };
@@ -42,10 +43,16 @@ function caseKey(item) {
   return `${item.to}|${JSON.stringify(item.steps)}`;
 }
 
+/** The learner rewrites these files and matches their steps literally: a "@string/" reference would not survive. */
+function refuseRefs(list, file) {
+  if (hasRef(list)) throw new Error(`${file}: "@string/…" references are for plans and identify blocks only — write the texts here (the learner rewrites this file)`);
+  return list;
+}
+
 function loadCases(dir, toolSpecs) {
   const file = path.join(dir, 'normal.yml');
   const seen = new Set();
-  return asList(readYaml(file), file, 'cases').map((item, index) => {
+  return refuseRefs(asList(readYaml(file), file, 'cases'), file).map((item, index) => {
     const validated = validateCase(item, `${file}: case ${index + 1}`, { toolSpecs });
     const key = caseKey(validated);
     if (seen.has(key)) throw new Error(`${file}: case ${index + 1}: duplicate case (same "to" and "steps")`);
@@ -56,7 +63,7 @@ function loadCases(dir, toolSpecs) {
 
 function loadRules(file) {
   const seen = new Set();
-  return asList(readYaml(file), file, 'rules').map((rule, index) => {
+  return refuseRefs(asList(readYaml(file), file, 'rules'), file).map((rule, index) => {
     const at = `${file}: rule "${rule && rule.id ? rule.id : `#${index + 1}`}"`;
     const validated = validateException(rule, at);
     if (seen.has(validated.id)) throw new Error(`${at}: duplicate id`);
@@ -76,13 +83,13 @@ function subdirs(dir) {
     .sort();
 }
 
-function loadScreen(screenDir, group, name, toolSpecs) {
+function loadScreen(screenDir, group, name, toolSpecs, strings = null) {
   const mdFile = path.join(screenDir, 'screen.md');
   if (!fs.existsSync(mdFile)) throw new Error(`${screenDir}: screen.md is required`);
   const { meta, body } = parseFrontMatter(fs.readFileSync(mdFile, 'utf8'), mdFile);
   const id = `${group}/${name}`;
   if (meta.id !== id) throw new Error(`${mdFile}: "id" must be "${id}" (got "${meta.id === undefined ? '' : meta.id}")`);
-  const identify = validateIdentify(meta.identify, `${mdFile}: identify`);
+  const identify = validateIdentify(hasRef(meta.identify) ? expandStrings(meta.identify, strings, `${mdFile}: identify`) : meta.identify, `${mdFile}: identify`);
   if (meta.inputs !== undefined && !(Array.isArray(meta.inputs) && meta.inputs.every((item) => typeof item === 'string' && item.trim()))) {
     throw new Error(`${mdFile}: "inputs" must be a list of input names`);
   }
@@ -110,6 +117,7 @@ function loadStore(root, app, { toolSpecs } = {}) {
   const appDir = path.join(screensRoot, String(app));
   if (!fs.existsSync(appDir)) throw new Error(`${appDir}: no screens directory for app "${app}"`);
   const appTierDir = path.join(appDir, '_app');
+  const strings = loadStrings(root, app);
   const store = {
     app: String(app),
     root: screensRoot,
@@ -134,7 +142,7 @@ function loadStore(root, app, { toolSpecs } = {}) {
     });
     for (const name of subdirs(groupDir)) {
       if (name.startsWith('_')) continue;
-      const screen = loadScreen(path.join(groupDir, name), group, name, toolSpecs);
+      const screen = loadScreen(path.join(groupDir, name), group, name, toolSpecs, strings);
       store.screens.set(screen.id, screen);
     }
   }

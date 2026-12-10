@@ -14,10 +14,10 @@ flow:
     to: main/you
     steps:
       # The switch is within two screens of the top, where a relaunch opens the tab.
-      - { tool: scroll_to_text, args: { text: ["Check headphones when starting", "Kiểm tra tai nghe khi bắt đầu"], direction: down, maxSwipes: 3 } }
+      - { tool: scroll_to_text, args: { text: "@string/settings_headphone_check", direction: down, maxSwipes: 3 } }
       # Its label and its state are two texts ("…khi bắt đầu", "Tắt"): read the state, tap only when off.
       - { tool: capture_values, args: { fields: { en: "Check headphones when starting", vi: "Kiểm tra tai nghe khi bắt đầu" }, valuePattern: "^(On|Off|Bật|Tắt)$", window: 2, required: false }, saveAs: before }
-      - { tool: tap_text, args: { text: ["Check headphones when starting", "Kiểm tra tai nghe khi bắt đầu"], exact: true }, when: { value: "{before}", match: "=(Off|Tắt)$" } }
+      - { tool: tap_text, args: { text: "@string/settings_headphone_check", exact: true }, when: { value: "{before}", match: "=(Off|Tắt)$" } }
     checks:
       - { tool: capture_values, args: { fields: { en: "Check headphones when starting", vi: "Kiểm tra tai nghe khi bắt đầu" }, valuePattern: "^(On|Off|Bật|Tắt)$", window: 2, required: false }, saveAs: after }
       - { tool: assert_value, args: { value: "{after}", match: "=(On|Bật)$" } }
@@ -44,8 +44,8 @@ flow:
     to: main/you
     steps:
       # Back to off, as a relaunch of this plan expects to find it.
-      - { tool: scroll_to_text, args: { text: ["Check headphones when starting", "Kiểm tra tai nghe khi bắt đầu"], direction: down, maxSwipes: 3 } }
-      - { tool: tap_text, args: { text: ["Check headphones when starting", "Kiểm tra tai nghe khi bắt đầu"], exact: true } }
+      - { tool: scroll_to_text, args: { text: "@string/settings_headphone_check", direction: down, maxSwipes: 3 } }
+      - { tool: tap_text, args: { text: "@string/settings_headphone_check", exact: true } }
     checks:
       - { tool: capture_values, args: { fields: { en: "Check headphones when starting", vi: "Kiểm tra tai nghe khi bắt đầu" }, valuePattern: "^(On|Off|Bật|Tắt)$", window: 2, required: false }, saveAs: restored }
       - { tool: assert_value, args: { value: "{restored}", match: "=(Off|Tắt)$" } }

@@ -6,6 +6,7 @@
  * OF SCREEN LEGS (`at → to`): how to walk each screen lives in the workspace's `screens/`
  * knowledge base, never here. Structural parsing only: semantic rules live in validate.js.
  */
+const { loadStrings, expandStrings, hasRef } = require('../screens/strings');
 const fs = require('fs');
 const path = require('path');
 const yaml = require('js-yaml');
@@ -206,6 +207,16 @@ function loadPlan(file, { root } = {}) {
   const verify = meta.verify === undefined || meta.verify === null ? [] : meta.verify;
   if (!Array.isArray(verify)) throw new Error(`${abs}: "verify" must be a list`);
   const { rows, fromTable } = readRows(body, abs, root);
+  // "@string/<key>" names the app's own copy (screens/<app>/_app/strings.yml); it expands to every
+  // language's text before anything else reads the plan.
+  for (const key of ['flow', 'teardown', 'verify']) {
+    if (key === 'verify' ? hasRef(verify) : hasRef(meta[key])) {
+      if (!root || typeof meta.app !== 'string') throw new Error(`${abs}: "@string/…" needs the workspace and an app key (app: <key>)`);
+      const strings = loadStrings(root, meta.app);
+      if (key === 'verify') verify.splice(0, verify.length, ...expandStrings(verify, strings, `${abs}: verify`));
+      else meta[key] = expandStrings(meta[key], strings, `${abs}: ${key}`);
+    }
+  }
   return {
     name: meta.name,
     app: meta.app,

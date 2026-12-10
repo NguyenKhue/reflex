@@ -6,8 +6,7 @@ identify:
     - Báo cáo 30 ngày
   noneText:
     # The report's own title is "30-day report" too.
-    - Days logged
-    - Số ngày ghi
+    - "@string/report_days"
 inputs: []
 ---
 Daily check-ins with a week/month chart. Read-only in plans: nothing is saved.

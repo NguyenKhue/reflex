@@ -13,10 +13,10 @@ flow:
   - at: main/you
     to: paywall/main
     checks:
-      - { tool: assert_text, args: { text: ["Start the free trial", "Bắt đầu dùng thử"], exact: true } }
+      - { tool: assert_text, args: { text: "@string/paywall_start_trial", exact: true } }
   - { at: paywall/main, to: main/you }
 verify:
-  - { tool: assert_text, args: { text: ["Free plan", "Gói miễn phí"], exact: true, timeout: 5000 } }
+  - { tool: assert_text, args: { text: "@string/settings_free", exact: true, timeout: 5000 } }
 ---
 
 # ClamTone — Premium from the You tab

@@ -19,7 +19,7 @@ flow:
   - { at: main/journal, to: main/you }
   - { at: main/you, to: main/listen }
 verify:
-  - { tool: assert_text, args: { text: ["LIBRARY", "THƯ VIỆN"], timeout: 5000 } }
+  - { tool: assert_text, args: { text: "@string/listen_library", timeout: 5000 } }
 ---
 
 # ClamTone — tab tour

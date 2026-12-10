@@ -22,7 +22,7 @@ flow:
     to: matching/check
     checks:
       # Measuring started: the left/right check plays its own tones, the mix must be silent meanwhile.
-      - { tool: assert_text, args: { text: ["Check your headphones", "Kiểm tra tai nghe"], exact: true } }
+      - { tool: assert_text, args: { text: "@string/matching_check_title", exact: true } }
   - at: matching/check
     to: main/you
     steps:
@@ -40,7 +40,7 @@ flow:
     checks:
       - { tool: wait_text, args: { text: ["Paused", "Đã dừng"], exact: true, timeout: 5000 } }
 verify:
-  - { tool: assert_text, args: { text: ["LIBRARY", "THƯ VIỆN"], exact: true, timeout: 5000 } }
+  - { tool: assert_text, args: { text: "@string/listen_library", exact: true, timeout: 5000 } }
 ---
 
 # ClamTone — measuring pauses the music and gives it back (73d5acf)

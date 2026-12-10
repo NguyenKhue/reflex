@@ -2,8 +2,7 @@
 id: main/onboarding_where
 identify:
   anyText:
-    - Left ear
-    - Tai trái
+    - "@string/onboarding_ear_left"
 inputs: []
 ---
 ON-02: which ear. "Skip" (top right) moves on without an answer.

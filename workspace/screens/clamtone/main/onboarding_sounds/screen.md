@@ -2,8 +2,7 @@
 id: main/onboarding_sounds
 identify:
   anyText:
-    - I have not tried any
-    - Tôi chưa thử cái nào
+    - "@string/onboarding_pref_none"
 inputs: []
 ---
 ON-04: sounds tried before. "Skip" moves on to the mix.

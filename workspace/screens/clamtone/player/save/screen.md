@@ -2,8 +2,7 @@
 id: player/save
 identify:
   anyText:
-    - YOU ARE SAVING
-    - BẠN ĐANG LƯU
+    - "@string/save_summary"
 inputs: []
 ---
 Save sheet over the player: name field (prefilled), summary, "Make this the default mix", Save mix / Cancel.
