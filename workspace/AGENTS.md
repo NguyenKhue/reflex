@@ -184,6 +184,11 @@ Chặng `k` không vượt được. Session thiết bị vẫn giữ nguyên.
   chính là giá trị).
 - Không đổi dữ liệu test để "cho qua" (hết mệnh giá 100k thì không tự chọn 50k): đó là `blocked`.
 - So sánh số tiền, ngày, bộ đếm bằng `capture_*` + `assert_value` trong `checks`/`verify`, không giao cho Jev.
+- **Một nguồn đọc màn hình: snapshot của reflex.** Xem màn hình bằng `reflex snapshot` / `reflex screen identify`
+  (hoặc tool MCP cùng tên), không bằng `adb shell uiautomator dump`: hai cây khác nhau (uiautomator chỉ dump cửa sổ
+  đang focus và gộp node khác, nên có lúc thiếu dialog Compose mà reflex thấy), nên một `identify` hay một `tap_text`
+  viết theo dump có thể đúng trên dump mà sai lúc chạy. Reflex chỉ tự đọc qua uiautomator khi một cửa sổ hệ thống che
+  app; mẫu màn thật (`seen.json`) không bao giờ lấy từ lần đọc đó.
 - `goal`/`intent` viết tiếng Anh; text trên màn hình giữ nguyên tiếng Việt trong `args` / `identify` / `when`.
 - Back hệ thống có thể thoát app: runner ưu tiên nút back trong app ("‹", `btn_navigation_back`).
 - iOS: simulator (`--platform ios --udid <sim>`, `fresh` xoá data container của app) hoặc máy thật (không có
