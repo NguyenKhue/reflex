@@ -1,0 +1,7 @@
+- to: matching/tone
+  intent: "Pass the headphone check: answer left, then right"
+  steps:
+    - { tool: tap_text, args: { text: [ "I hear it on the left", "Tôi nghe ở bên trái" ], exact: true } }
+    - { tool: wait_text, args: { text: [ "Right side", "Bên phải" ], exact: true, timeout: 5000 } }
+    - { tool: tap_text, args: { text: [ "I hear it on the right", "Tôi nghe ở bên phải" ], exact: true } }
+  status: verified

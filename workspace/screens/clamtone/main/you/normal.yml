@@ -1,23 +1,49 @@
 - to: main/listen
   intent: "Open the Listen tab"
   steps:
-    - { tool: tap_text, args: { text: "Listen", exact: true } }
+    - { tool: tap_text, args: { text: [ "Listen", "Nghe" ], exact: true } }
   status: verified
 
 - to: main/nights
-  intent: "Open the Nights tab"
+  intent: "Open the Sleep tab"
   steps:
-    - { tool: tap_text, args: { text: "Nights", exact: true } }
-  status: verified
+    - { tool: tap_text, args: { text: [ "Sleep", "Ngủ" ], exact: true } }
+  status: draft
 
 - to: main/journal
   intent: "Open the Journal tab"
   steps:
-    - { tool: tap_text, args: { text: "Journal", exact: true } }
-  status: verified
+    - { tool: tap_text, args: { text: [ "Journal", "Nhật ký" ], exact: true } }
+  status: draft
 
 - to: main/text_size
-  intent: "Open the Text size setting"
+  intent: "Open the Larger text picker (a sheet, not a screen of its own)"
   steps:
-    - { tool: tap_text, args: { text: "Text size", exact: true } }
+    - { tool: scroll_to_text, args: { text: ["Larger text", "Chữ lớn hơn"], exact: true, direction: down, maxSwipes: 5 } }
+    # One more: at the bottom edge the row sits behind the tab bar strip.
+    - { tool: scroll, args: { direction: down } }
+    - { tool: tap_text, args: { text: ["Larger text", "Chữ lớn hơn"], exact: true } }
+  status: draft
+
+- to: matching/intro
+  intent: "Open sound matching from the ringing tone card"
+  steps:
+    # tap_text cannot press it ("no parent-owned touch point": the clickable node is the outlined
+    # button around the text), so press the middle of the matched element's box instead.
+    - { tool: tap_within, args: { text: [ "Measure again", "Đo lại", "Measure", "Đo ngay" ], exact: true, fx: 0.5, fy: 0.5 } }
+  status: verified
+
+- to: main/safety
+  intent: "Open Listening safely"
+  steps:
+    - { tool: scroll_to_text, args: { text: ["Listening safely", "An toàn khi nghe"], direction: down, maxSwipes: 4 } }
+    # Found at the bottom edge it sits behind the tab bar's wave strip, and the tap opens Journal: one more swipe.
+    - { tool: scroll, args: { direction: down } }
+    - { tool: tap_text, args: { text: ["Listening safely", "An toàn khi nghe"], exact: true } }
+  status: draft
+
+- to: paywall/main
+  intent: "Open Premium from the Free plan card"
+  steps:
+    - { tool: tap_text, args: { text: ["See what Premium adds", "Xem Premium có gì thêm"], exact: true } }
   status: draft

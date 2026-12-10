@@ -9,7 +9,11 @@ inputs: []
 options: { legTimeoutMs: 120000, stepTimeoutMs: 70000 }
 start: { launch: fresh }
 flow:
-  - { at: main/onboarding, to: main/listen }
+  - { at: main/onboarding, to: main/onboarding_where }
+  - { at: main/onboarding_where, to: main/onboarding_when }
+  - { at: main/onboarding_when, to: main/onboarding_sounds }
+  - { at: main/onboarding_sounds, to: main/onboarding_mix }
+  - { at: main/onboarding_mix, to: main/listen }
   - { at: main/listen, to: main/you }
   - { at: main/you, to: main/journal }
   - { at: main/journal, to: main/nights }
@@ -23,7 +27,7 @@ flow:
   - { at: main/nights, to: main/journal }
   - { at: main/journal, to: main/listen }
 verify:
-  - { tool: assert_text, args: { text: "Start the match", timeout: 5000 } }
+  - { tool: assert_text, args: { text: ["LIBRARY", "THƯ VIỆN"], timeout: 5000 } }
 ---
 
 # ClamTone — long tab tour (all known cases: expect 13 legs at L0, no decider)

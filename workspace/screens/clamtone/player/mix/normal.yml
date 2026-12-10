@@ -1,0 +1,5 @@
+- to: player/main
+  intent: "Close the Mix sheet"
+  steps:
+    - { tool: back, args: {} }
+  status: draft

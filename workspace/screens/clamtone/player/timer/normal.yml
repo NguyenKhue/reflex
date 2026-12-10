@@ -1,0 +1,5 @@
+- to: player/main
+  intent: "Close the timer sheet with Done"
+  steps:
+    - { tool: tap_text, args: { text: ["Done", "Xong"], exact: true } }
+  status: draft

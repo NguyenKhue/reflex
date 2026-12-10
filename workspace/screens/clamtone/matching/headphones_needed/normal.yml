@@ -1,0 +1,11 @@
+- to: matching/check
+  intent: "Measure anyway without headphones"
+  steps:
+    - { tool: tap_text, args: { text: ["Measure anyway", "Vẫn đo"], exact: true } }
+  status: draft
+
+- to: main/you
+  intent: "Leave measuring with Later (the same way out as the intro's own Later)"
+  steps:
+    - { tool: tap_text, args: { text: ["Later", "Để sau"], exact: true } }
+  status: draft

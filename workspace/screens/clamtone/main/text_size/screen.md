@@ -1,11 +1,13 @@
 ---
 id: main/text_size
 identify:
-  allText:
-    - Text size
+  anyText:
+    - "150%"
   noneText:
-    - Measure it
-    - Keep playing in background
+    - Listening safely
+    - An toàn khi nghe
 inputs: []
 ---
-Text size setting, opened from the You tab. Read-only in plans.
+The Larger text picker: a bottom sheet opened from the You tab's "Larger text" row, listing Follow the system,
+115 %, 130 %, 150 %. Identified by "150%", the largest choice: the row shows only the current value, and the
+You tab behind the sheet is excluded by its own texts. Read-only in plans: close it with Close.

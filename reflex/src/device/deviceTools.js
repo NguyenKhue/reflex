@@ -21,9 +21,9 @@ const LOG_POLL_MS = 1000;
 const DEVICE_TOOL_SPECS = [
   { name: 'meta', args: {}, desc: 'backend, platform, device serial and current app package' },
   { name: 'launch_app', args: { package: 'app package (defaults to the session app)', activity: 'optional activity', relaunch: true, extras: 'Android-only launch extras { key: value }' }, desc: 'open or relaunch the app under test' },
-  { name: 'tap_text', args: { text: 'visible text', exact: false, timeout: 5000, index: 0, settle: true, raw: false }, desc: 'wait for a text and tap the matching element (raw: true looks in the full, uncollapsed tree: for a node the default tree hides)' },
+  { name: 'tap_text', args: { text: 'visible text', exact: false, timeout: 5000, index: 0, settle: true, raw: false }, desc: 'wait for a text and tap the matching element; index picks among several matches (-1 = the last, lowest on screen); raw: true looks in the full, uncollapsed tree, for a node the default tree hides' },
   { name: 'tap_within', args: { text: 'visible text or label of the container', exact: false, fx: 'fraction 0..1 across the container', fy: 'fraction 0..1 down the container', timeout: 5000, settle: true }, desc: 'tap a point inside an element by fraction of its box, for canvases and web views that expose no text of their own (a seat map)' },
-  { name: 'swipe_within', args: { text: 'visible text or label of the container', exact: false, fx1: 0.5, fy1: 0.75, fx2: 0.5, fy2: 0.25, timeout: 5000 }, desc: 'drag from one point to another, both given as fractions of the container box: scrolls lists that ignore the scroll command (a swipe up scrolls down)' },
+  { name: 'swipe_within', args: { text: 'visible text or label of the container', exact: false, fx1: 0.5, fy1: 0.75, fx2: 0.5, fy2: 0.25, durationMs: 0, index: 0, timeout: 5000 }, desc: 'drag from one point to another, both given as fractions of the container box: scrolls lists that ignore the scroll command (a swipe up scrolls down); durationMs > 0 drags slowly; index picks among several matches (-1 = the last, lowest on screen)' },
   { name: 'tap_if_present_text', args: { text: 'visible text', exact: false, timeout: 1500, settle: true }, desc: 'tap an optional element; never fails the step' },
   { name: 'fill', args: { label: 'field label/placeholder, or a list of them for a rotating placeholder (optional)', index: 0, text: 'value to type', timeout: 5000, verify: true, charDelayMs: 0, bulk: false }, desc: 'type into an editable field (bulk: true = clear with one adb call and type the whole value with one, Android ASCII only; with verify it falls back to key-by-key when the app scrambled it), read it back and retype slowly if the app scrambled it (charDelayMs: pause after every key, for fields that search on each key); the value is never echoed back' },
   { name: 'fill_otp_from_api', args: { phone: 'login phone', waitText: 'text that marks the OTP screen (optional)', unlessText: 'text meaning OTP was skipped (optional)', timeout: 20000, index: 0, label: 'field label/placeholder (optional; needed on iOS Compose, where only the placeholder is in the tree)', attempts: 5, intervalMs: 2000 }, desc: 'fetch the login OTP from the UAT OTP API and type it into the OTP field; the code is never echoed back' },
@@ -34,7 +34,7 @@ const DEVICE_TOOL_SPECS = [
   { name: 'assert_absent', args: { text: 'visible text', exact: false, timeout: 3000 }, desc: 'assert a text is no longer visible' },
   { name: 'assert_value', args: { value: '{capturedKey}', match: 'regex (optional)', notMatch: 'regex (optional)' }, desc: 'assert a captured value (interpolated from data) matches / does not match a regexp' },
   { name: 'scroll', args: { direction: 'down|up', amount: 0.5 }, desc: 'scroll the current screen once' },
-  { name: 'scroll_to_text', args: { text: 'visible text', direction: 'down', maxSwipes: 6 }, desc: 'scroll until a text is visible' },
+  { name: 'scroll_to_text', args: { text: 'visible text (or a list of alternatives)', direction: 'down', maxSwipes: 6 }, desc: 'scroll until a text is visible' },
   { name: 'back', args: {}, desc: 'press the system back button' },
   { name: 'keyboard', args: { action: 'enter|dismiss' }, desc: 'press the on-screen keyboard action key (enter: submits a search field and closes the keyboard) or hide it (dismiss); unlike back it never leaves the screen' },
   { name: 'clear_logcat', args: {}, desc: 'Android-only: clear the logcat buffer' },
@@ -189,7 +189,9 @@ function createDeviceSession({ backend, jev = null, reportDir, appDefaults = {},
     let swipes = 0;
     for (let tries = 0; ; tries += 1) {
       const { nodes, snapshot } = await waitFor({ text, exact, timeout, raw });
-      const node = nodes[index];
+      // A negative index counts from the end: -1 is the last match, the lowest on screen.
+      const i = Number(index) || 0;
+      const node = i < 0 ? nodes[nodes.length + i] : nodes[i];
       if (!node) return { node: null, error: null };
       try {
         await backend.press(node, { settle });
@@ -242,18 +244,23 @@ function createDeviceSession({ backend, jev = null, reportDir, appDefaults = {},
       });
     },
 
-    async swipe_within({ text, exact = false, fx1, fy1, fx2, fy2, timeout = 5000 } = {}) {
+    async swipe_within({ text, exact = false, fx1, fy1, fx2, fy2, durationMs, index = 0, timeout = 5000 } = {}) {
       const inside = (value) => Number.isFinite(Number(value)) && Number(value) >= 0 && Number(value) <= 1;
       if (![fx1, fy1, fx2, fy2].every(inside)) return { ok: false, error: 'swipe_within needs fx1, fy1, fx2, fy2 between 0 and 1' };
       if (!backend.swipe) return { ok: false, error: 'this backend cannot swipe' };
       const { nodes } = await waitFor({ text, exact, timeout });
-      const rect = nodes[0] && nodes[0].rect;
+      // The same text can label two things on one screen (a title and a list row): index picks one.
+      const i = Number(index) || 0;
+      const node = i < 0 ? nodes[nodes.length + i] : nodes[i];
+      const rect = node && node.rect;
       if (!rect || !Number.isFinite(rect.width) || !Number.isFinite(rect.height)) {
         return { ok: false, found: false, error: `no element with text "${text}" and a box to swipe in` };
       }
       const at = (fx, fy) => ({ x: Math.round(rect.x + rect.width * Number(fx)), y: Math.round(rect.y + rect.height * Number(fy)) });
       return attempt(async () => {
-        await backend.swipe(at(fx1, fy1), at(fx2, fy2));
+        const duration = Number(durationMs);
+        if (Number.isFinite(duration) && duration > 0) await backend.swipe(at(fx1, fy1), at(fx2, fy2), { durationMs: Math.round(duration) });
+        else await backend.swipe(at(fx1, fy1), at(fx2, fy2));
         return { ok: true, found: true };
       });
     },
@@ -482,10 +489,14 @@ function createDeviceSession({ backend, jev = null, reportDir, appDefaults = {},
 
     async scroll_to_text({ text, direction = 'down', maxSwipes = 6 } = {}) {
       const max = Math.max(0, Number(maxSwipes) || 0);
+      // Alternatives, as in waitFor: a bilingual plan names each language's copy.
+      const texts = Array.isArray(text) ? text : [text];
       for (let swipe = 0; swipe <= max; swipe += 1) {
         const snapshot = await backend.snapshot();
-        const nodes = findNodes(snapshot, { text });
-        if (nodes.length) return { ok: true, found: true, label: nodes[0].text };
+        for (const each of texts) {
+          const nodes = findNodes(snapshot, { text: each });
+          if (nodes.length) return { ok: true, found: true, label: nodes[0].text };
+        }
         if (swipe === max) break;
         await backend.scroll(direction);
       }

@@ -441,6 +441,16 @@ test('scroll_to_text swipes until found and fails when it never appears', async 
   assert.equal(missing.backend.actions.filter((action) => action.kind === 'scroll').length, 2);
 });
 
+test('scroll_to_text takes alternatives like wait_text: the first one on screen wins', async () => {
+  // A bilingual plan names the English and the Vietnamese copy; String(['a', 'b']) matched neither.
+  const { backend, session } = sessionFor(fixtures.homeRaw());
+  assert.deepEqual(
+    await session.scroll_to_text({ text: ['khong co', 'api-contract'], maxSwipes: 2 }),
+    { ok: true, found: true, label: 'api-contract' },
+  );
+  assert.equal(backend.actions.length, 0);
+});
+
 test('logcat tools read the Android buffer', async () => {
   const { backend, session } = sessionFor(fixtures.homeRaw());
 
@@ -795,6 +805,21 @@ test('swipe_within drags between two fractions of an element box', async () => {
   assert.match((await session.swipe_within({ text: 'page', fx1: 2, fy1: 0, fx2: 0, fy2: 0 })).error, /between 0 and 1/);
 });
 
+test('swipe_within passes durationMs on for a slow drag, and nothing when it is absent', async () => {
+  const raw = fixtures.homeRaw();
+  raw.nodes.push({ ...raw.nodes[1], ref: 'e98', label: 'row', value: 'row', rect: { x: 0, y: 100, width: 1000, height: 100 } });
+  const { backend, session } = sessionFor(raw);
+  const calls = [];
+  backend.swipe = async (...args) => { calls.push(args); return { ok: true }; };
+
+  await session.swipe_within({ text: 'row', exact: true, fx1: 0.95, fy1: 0.5, fx2: 0, fy2: 0.5, durationMs: 500, timeout: 5 });
+  await session.swipe_within({ text: 'row', exact: true, fx1: 0.95, fy1: 0.5, fx2: 0, fy2: 0.5, timeout: 5 });
+  assert.deepEqual(calls, [
+    [{ x: 950, y: 150 }, { x: 0, y: 150 }, { durationMs: 500 }],
+    [{ x: 950, y: 150 }, { x: 0, y: 150 }],
+  ]);
+});
+
 test('fill does not retype a field that already holds the value, and still types a different one', async () => {
   const raw = fixtures.homeRaw();
   raw.nodes.push({ ...raw.nodes[1], ref: 'e97', type: 'android.widget.EditText', label: 'ab@c.de', value: 'ab@c.de', editable: true, hintShowing: false });
@@ -816,4 +841,31 @@ test('keyboard presses the keyboard action key or hides it, and refuses anything
   assert.deepEqual(await session.keyboard(), { ok: true });
   assert.equal((await session.keyboard({ action: 'type' })).ok, false);
   assert.deepEqual(backend.actions.filter((item) => item.kind === 'keyboard').map((item) => item.action), ['enter', 'dismiss']);
+});
+
+test('swipe_within index picks among matches, -1 being the last one', async () => {
+  const raw = fixtures.homeRaw();
+  raw.nodes.push({ ...raw.nodes[1], ref: 'e97', label: 'mix', value: 'mix', rect: { x: 0, y: 100, width: 1000, height: 100 } });
+  raw.nodes.push({ ...raw.nodes[1], ref: 'e98', label: 'mix', value: 'mix', rect: { x: 0, y: 900, width: 1000, height: 100 } });
+  const { backend, session } = sessionFor(raw);
+  const calls = [];
+  backend.swipe = async (from, to) => { calls.push([from.y, to.y]); return { ok: true }; };
+
+  await session.swipe_within({ text: 'mix', exact: true, fx1: 1, fy1: 0.5, fx2: 0, fy2: 0.5, timeout: 5 });
+  await session.swipe_within({ text: 'mix', exact: true, fx1: 1, fy1: 0.5, fx2: 0, fy2: 0.5, index: -1, timeout: 5 });
+  assert.deepEqual(calls, [[150, 150], [950, 950]]);
+  assert.equal((await session.swipe_within({ text: 'mix', exact: true, fx1: 1, fy1: 0.5, fx2: 0, fy2: 0.5, index: 5, timeout: 5 })).found, false);
+});
+
+test('tap_text index -1 taps the last match', async () => {
+  const raw = fixtures.homeRaw();
+  raw.nodes.push({ ...raw.nodes[1], ref: 'e97', label: 'twin', value: 'twin', rect: { x: 0, y: 100, width: 100, height: 50 } });
+  raw.nodes.push({ ...raw.nodes[1], ref: 'e98', label: 'twin', value: 'twin', rect: { x: 0, y: 900, width: 100, height: 50 } });
+  const { backend, session } = sessionFor(raw);
+  const pressed = [];
+  backend.press = async (node) => { pressed.push(node.rect.y); return { ok: true }; };
+
+  assert.equal((await session.tap_text({ text: 'twin', exact: true, index: -1, timeout: 5 })).ok, true);
+  assert.equal((await session.tap_text({ text: 'twin', exact: true, timeout: 5 })).ok, true);
+  assert.deepEqual(pressed, [900, 100]);
 });

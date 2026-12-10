@@ -1,17 +1,23 @@
 - to: main/listen
   intent: "Open the Listen tab"
   steps:
-    - { tool: tap_text, args: { text: "Listen", exact: true } }
-  status: verified
+    - { tool: tap_text, args: { text: [ "Listen", "Nghe" ], exact: true } }
+  status: draft
 
 - to: main/journal
   intent: "Open the Journal tab"
   steps:
-    - { tool: tap_text, args: { text: "Journal", exact: true } }
+    - { tool: tap_text, args: { text: [ "Journal", "Nhật ký" ], exact: true } }
   status: verified
 
 - to: main/you
   intent: "Open the You tab"
   steps:
-    - { tool: tap_text, args: { text: "You", exact: true } }
-  status: verified
+    - { tool: tap_text, args: { text: [ "You", "Bạn" ], exact: true } }
+  status: draft
+
+- to: main/night
+  intent: "Open tonight's night from its Start button"
+  steps:
+    - { tool: tap_text, args: { text: ["Start", "Bắt đầu"], exact: true } }
+  status: draft

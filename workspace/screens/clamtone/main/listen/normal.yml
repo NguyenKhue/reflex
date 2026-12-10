@@ -1,17 +1,36 @@
 - to: main/nights
-  intent: "Open the Nights tab"
+  intent: "Open the Sleep tab"
   steps:
-    - { tool: tap_text, args: { text: "Nights", exact: true } }
+    - { tool: tap_text, args: { text: [ "Sleep", "Ngủ" ], exact: true } }
   status: verified
 
 - to: main/journal
   intent: "Open the Journal tab"
   steps:
-    - { tool: tap_text, args: { text: "Journal", exact: true } }
+    - { tool: tap_text, args: { text: [ "Journal", "Nhật ký" ], exact: true } }
   status: verified
 
 - to: main/you
   intent: "Open the You tab"
   steps:
-    - { tool: tap_text, args: { text: "You", exact: true } }
+    - { tool: tap_text, args: { text: [ "You", "Bạn" ], exact: true } }
   status: verified
+
+- to: player/main
+  intent: "Open the player from the now-playing card (its second line counts the layers)"
+  steps:
+    - { tool: tap_text, args: { text: [ "layer", "lớp" ] } }
+  status: verified
+
+- to: main/headphone_prompt
+  intent: "Press Play with no headphones plugged in (Check headphones when starting is on)"
+  steps:
+    - { tool: tap_text, args: { text: [ "Play", "Phát" ], exact: true } }
+  status: draft
+
+- to: main/pack
+  intent: "Open the Rainforest pack from the PACKS list"
+  steps:
+    - { tool: scroll_to_text, args: { text: "Rainforest", direction: down, maxSwipes: 8 } }
+    - { tool: tap_text, args: { text: "Rainforest" } }
+  status: draft

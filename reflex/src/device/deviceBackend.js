@@ -524,9 +524,11 @@ function createDeviceBackend({
     } : {}),
 
     /** One swipe between two screen points (a horizontal tab strip has no scroll command). */
-    async swipe(from, to) {
+    async swipe(from, to, { durationMs } = {}) {
       const client_ = await getClient();
-      await client_.interactions.swipe({ ...selection(), from, to });
+      // swipe takes no duration; a timed drag is a one-finger pan.
+      if (durationMs) await client_.interactions.pan({ ...selection(), x: from.x, y: from.y, dx: to.x - from.x, dy: to.y - from.y, durationMs });
+      else await client_.interactions.swipe({ ...selection(), from, to });
       return { ok: true };
     },
 

@@ -1,9 +1,10 @@
 ---
 id: main/onboarding
 identify:
-  allText:
-    - Get started
-    - Skip to the sounds
+  anyText:
+    - Subtract one band
+    - Trừ đúng một dải
 inputs: []
 ---
-First-run welcome. "Skip to the sounds" goes to the Listen tab (an ad may show first).
+First-run welcome (ON-01). "Get started" opens three skippable questions, then the mix step.
+Identified by one distinctive text in English or Vietnamese (the app follows the device language).

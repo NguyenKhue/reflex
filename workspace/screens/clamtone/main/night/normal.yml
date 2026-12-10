@@ -1,0 +1,5 @@
+- to: main/nights
+  intent: "Back to the Sleep tab"
+  steps:
+    - { tool: tap_text, args: { text: ["Back", "Quay lại"], exact: true } }
+  status: draft
