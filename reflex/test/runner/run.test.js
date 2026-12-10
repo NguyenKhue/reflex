@@ -486,3 +486,20 @@ test('a teardown step that fails is a warning even when its at == to leg "arrive
   assert.equal(summary.status, 'pass', 'still not part of the verdict');
   assert.match(summary.rows[0].warnings.join('\n'), /^teardown step failed at teardown leg 1: /m);
 });
+
+test('a run puts back the device settings that changed while it ran, and says which', async () => {
+  const { backend, deps } = deviceDeps('home');
+  const meta = backend.meta.bind(backend);
+  backend.meta = () => ({ ...meta(), serial: 'S1' });
+  const calls = [];
+  deps.deviceSettings = {
+    readSettings: (serial) => { calls.push(['read', serial]); return { 'global/sysui_demo_allowed': null }; },
+    restoreSettings: (serial, before) => {
+      calls.push(['restore', serial, before]);
+      return [{ setting: 'global/sysui_demo_allowed', from: '1', to: null }];
+    },
+  };
+  const { summary } = await runPlan({ planPath: path.join(root, 'plans', 'example', 'run.plan.md'), deps });
+  assert.deepEqual(calls, [['read', 'S1'], ['restore', 'S1', { 'global/sysui_demo_allowed': null }]]);
+  assert.deepEqual(summary.deviceSettingsRestored, [{ setting: 'global/sysui_demo_allowed', from: '1', to: null }]);
+});
