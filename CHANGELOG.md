@@ -2,6 +2,21 @@
 
 All notable changes to reflex. Versions follow `docs/reflex/VERSIONING.md` (semver, `0.x` until the plugin contracts freeze).
 
+## Unreleased
+
+### Added
+- **`teardown`** in a plan: legs that run after every row, whatever its verdict (a bare list, or `{ launch, flow }` with `launch` defaulting to `relaunch`). It runs after the failure screenshot and never changes the verdict: a teardown that cannot finish, or one of whose steps failed (an `at == to` cleanup leg "arrives" either way), is a warning in the run summary's row and in the suite table. A row that stops for the agent keeps its screen; the resumed run ends with the teardown (in a suite, which closes the stuck session and moves on, the teardown runs right away). A teardown leg that enters credentials makes the plan sensitive.
+- **`reflex run <folder>`**: every `*.plan.md` in the folder (recursively, in file-name order), `--match` to filter, one pass/fail table with each plan's report and failure screenshot (`reports/suite_*/suite.md`, `suite.json`) and one `REFLEX_JSON` marker. A plan that ends in a runner error gets reflex's daemon restarted before the next one; a device that dropped off adb is waited for (90 s) instead, and the suite stops when it does not come back; a plan that stops for the agent has its session closed (the next plan relaunches the app).
+
+### Fixed
+- A leg whose own `steps` were swallowed by an overlay (the exception rule closed it, the app is still on `at`) runs those steps once more instead of falling through to the decider or `needs_agent`. Not for an `at == to` leg. Found on ClamTone: an AdMob debug overlay took the tap that opened the player.
+- Reflex runs its **own agent-device daemon** in `~/.reflex/agent-device` (`REFLEX_AGENT_DEVICE_STATE_DIR` moves it): a newer daemon started by the agent-device CLI or MCP server in `~/.agent-device` no longer gets every run refused. `doctor` reports both daemons and fails only when reflex's own daemon is newer than its client. The device itself is still held by one session at a time (agent-device's claims hold across daemons): a run on a device another session holds fails with `DEVICE_IN_USE` and a hint, and a suite stops there, listing the rest as skipped.
+
+### Changed
+
+- `agent-device` pinned at 0.21.48 (was 0.21.20), the newest release on 2026-12-10. Reflex keeps its own daemon, so a different agent-device CLI or MCP server version (0.21.47 here) no longer blocks runs. Stop reflex's daemon before changing `node_modules`, not after: a running 0.21.20 daemon that loses its files mid-shutdown dies without clearing its record, and 0.21.48 then refuses the directory ("Daemon registration ownership could not be verified") until the dead daemon's `daemon.json`/`daemon.lock` are moved aside.
+- Two changes 0.21.48 needs, found on the first live run (neither is in its release notes): a pinned ref is now spelled `@e12-s3` (the old `@e12~s3` is refused, so every tap failed), and a press waits for its target to stop moving and refuses one that never does — reflex then presses the centre of the node's box from the snapshot it just read (ClamTone's animated now-playing card). Measured on the M21 after the bump: the four `--match pa` plans took 41–52 s each (96–195 s on 0.21.20), the saved-mix plan 170 s (319 s).
+
 ## 0.5.0 — 2026-10-06 (Phases 1–6)
 
 ### Fixed

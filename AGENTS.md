@@ -36,7 +36,7 @@ The rules below hold unless DESIGN.md says otherwise.
 
 ```bash
 npm ci --prefix reflex          # Node >= 22.12
-npm test --prefix reflex        # node:test, no device needed. 2026-10-06: 499 tests, 498 pass, 1 skipped
+npm test --prefix reflex        # node:test, no device needed. 2026-12-10: 543 tests, 542 pass, 1 skipped
 npm run typecheck --prefix reflex   # plugin types (types/plugins.d.ts)
 npm run hygiene --prefix reflex     # must report 0 findings before anything is shared
 ```

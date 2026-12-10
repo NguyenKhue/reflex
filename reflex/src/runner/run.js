@@ -30,7 +30,7 @@ const { flush } = require('../screens/writer');
 const { writeStatus, stableHash } = require('./status');
 const { jevThreshold } = require('../util/env');
 const { visibleTexts, publicText } = require('../device/screenState');
-const { planSensitivity, sensitiveLegsFrom } = require('../supervisor/sensitivity');
+const { planSensitivity, sensitiveLegsFrom, legNumbers } = require('../supervisor/sensitivity');
 
 const SCREENSHOT_MODES = new Set(['all', 'fail', 'none']);
 const DAEMON_IDLE_MS = '1800000';
@@ -176,6 +176,65 @@ function verifyEntries(steps, offset) {
   }));
 }
 
+/** Teardown entries → the report's step shape: their own phase, never part of the row's verdict. */
+function teardownEntries(plan, entries, offset) {
+  const legs = (plan.teardown && plan.teardown.flow) || [];
+  return entries.map((entry, index) => {
+    const leg = legs[entry.leg] || {};
+    return {
+      index: offset + index,
+      phase: 'teardown',
+      intent: `teardown ${leg.at || '?'} → ${leg.to || '?'}: ${entry.what || ''}`,
+      tool: entry.action || entry.case || entry.rule || 'leg',
+      level: entry.level,
+      ok: entry.ok,
+      duration_ms: entry.duration_ms || 0,
+      ...(entry.error ? { error: entry.error } : {}),
+      ...(entry.warning ? { warning: true } : {}),
+    };
+  });
+}
+
+/**
+ * The plan's cleanup, after a row's verdict and its failure screenshot. It never changes the
+ * verdict: a teardown that cannot finish is reported as a warning, because the state it was
+ * meant to remove is still on the device and the next run has to know.
+ */
+async function runTeardown({ plan, ctx, backend, target, offset }) {
+  const startedAt = Date.now();
+  log(`── teardown (${plan.teardown.flow.length} leg${plan.teardown.flow.length === 1 ? '' : 's'}, launch=${plan.teardown.launch}) ──`);
+  try {
+    await applyLaunch(backend, plan.teardown.launch, target.package);
+    // No learner: a cleanup walk is not knowledge. A copy of the data: its captures are not the row's.
+    const outcome = await runLegs({
+      ...ctx,
+      learner: null,
+      data: { ...ctx.data },
+      onEntry: (entry) => {
+        const leg = plan.teardown.flow[entry.leg] || {};
+        log(`${entry.ok ? '✓' : '✗'} teardown ${entry.leg + 1} [${entry.level}] ${leg.at || '?'} → ${leg.to || '?'}: ${entry.what || ''}${entry.error ? ` — ${entry.error}` : ''}`);
+      },
+    }, plan.teardown.flow);
+    const entries = teardownEntries(plan, outcome.entries, offset);
+    // A failed step counts even when its leg "arrived": on an `at == to` cleanup leg the screen
+    // never changes, so arriving says nothing about whether the delete actually ran.
+    const failed = [...entries].reverse().find((entry) => entry.ok === false && !entry.warning);
+    if (outcome.status === 'pass' && !failed) return { ok: true, entries };
+    const status = outcome.status === 'pass' ? 'step failed' : outcome.status;
+    const lastFailed = [...outcome.entries].reverse().find((entry) => entry.ok === false && !entry.warning);
+    const legIndex = outcome.stoppedAt === null ? (lastFailed ? lastFailed.leg : null) : outcome.stoppedAt;
+    const where = legIndex === null || legIndex === undefined ? '' : ` at teardown leg ${legIndex + 1}`;
+    return { ok: false, entries, error: `teardown ${status}${where}: ${(failed && failed.error) || outcome.reason || 'leg failed'}` };
+  } catch (error) {
+    const message = error.message || String(error);
+    return {
+      ok: false,
+      entries: [{ index: offset, phase: 'teardown', intent: 'teardown', tool: 'teardown', level: 'L0', ok: false, duration_ms: Date.now() - startedAt, error: message }],
+      error: `teardown error: ${message}`,
+    };
+  }
+}
+
 function failureMessage(entry) {
   if (!entry) return 'leg failed';
   return entry.error || 'leg failed';
@@ -230,7 +289,7 @@ async function writeKnowledge(learners) {
  */
 async function execute({
   plan, store, rows, platform, target, runId, reportDir, screenshots, useJev, maxJevCalls, threshold, learn,
-  serial, udid, deps, start = null, startedAt,
+  serial, udid, deps, start = null, startedAt, keepStuckSession = true,
 }) {
   const key = appKey(plan);
   const summary = {
@@ -340,7 +399,7 @@ async function execute({
 
       const outcome = await runLegs(ctx, plan.flow, { startIndex: resuming ? start.legIndex : 0 });
       let entries = legEntries(plan, outcome.entries);
-      const warnings = outcome.warnings || [];
+      const warnings = [...(outcome.warnings || [])];
       let rowStatus = outcome.status;
       // `verify` is the plan's own end-state assertion: deterministic tools only, never Jev.
       // A step that cannot even be interpolated (a field this row never defines) is a FAIL of
@@ -375,6 +434,19 @@ async function execute({
             artifacts.push(shot);
             if (failed) failed.screenshot = shot;
           }
+        }
+      }
+
+      // The cleanup comes last: after the failure screenshot (which must show where the row stopped),
+      // and not for a row that stopped for the agent — the stuck screen IS the resume, and the
+      // resumed run ends with the teardown. A suite is the exception: it closes the stuck session and
+      // moves on, so nothing will resume this row and its leftovers would meet the next plan.
+      if (plan.teardown && (rowStatus !== 'needs_agent' || !keepStuckSession)) {
+        const torn = await runTeardown({ plan, ctx, backend, target, offset: entries.length });
+        entries = entries.concat(torn.entries);
+        if (!torn.ok) {
+          warnings.push(torn.error);
+          log(`warning: ${torn.error}`);
         }
       }
 
@@ -445,7 +517,9 @@ async function execute({
         };
         summary.resume = path.join(reportDir, 'resume.json');
         fs.writeFileSync(summary.resume, `${JSON.stringify(resume, null, 2)}\n`);
-        keepSession = true;
+        // A suite moves on to the next plan, which relaunches the app: the stuck screen is gone either
+        // way, so its session is closed instead of left to idle out (resume.json stays as evidence).
+        keepSession = keepStuckSession;
         break; // later rows wait until the agent resolved this one
       }
     }
@@ -458,6 +532,11 @@ async function execute({
   } catch (error) {
     summary.status = 'error';
     summary.error = error.message || String(error);
+    const { DEVICE_BUSY, DEVICE_BUSY_HINT } = require('../device/daemonHome');
+    if (DEVICE_BUSY.test(summary.error)) {
+      summary.deviceBusy = true;
+      summary.error = `${summary.error} — ${DEVICE_BUSY_HINT}`;
+    }
     log(`ERROR: ${summary.error}`);
   } finally {
     if (backend && !keepSession) {
@@ -479,6 +558,7 @@ async function execute({
     error: item.error,
     levels: item.levels,
     ...(Object.keys(item.captures).length ? { captures: item.captures } : {}),
+    ...(item.warnings && item.warnings.length ? { warnings: item.warnings } : {}),
   }));
   summary.jev = jev ? jev.stats() : null;
   summary.duration_ms = Date.now() - startedAt;
@@ -511,7 +591,7 @@ function invalid(summary, deps) {
 
 async function runPlan({
   planPath, caseId, platform, serial, udid, app, screenshots = 'fail', useJev = true,
-  runId, maxJevCalls = 30, jevThreshold: thresholdFlag, learn = true, deps = {}, actor = 'human',
+  runId, maxJevCalls = 30, jevThreshold: thresholdFlag, learn = true, deps = {}, actor = 'human', keepStuckSession = true,
 } = {}) {
   const startedAt = Date.now();
   const resolvedDeps = defaultDeps(deps);
@@ -539,7 +619,7 @@ async function runPlan({
   if (actor === 'agent') {
     const sensitivity = planSensitivity(plan, store || null);
     if (sensitivity.sensitive) {
-      const numbers = sensitivity.legs.map((leg) => leg.index + 1).join(', ');
+      const numbers = legNumbers(sensitivity.legs);
       return invalid({
         status: 'refused',
         plan: plan.name,
@@ -575,7 +655,7 @@ async function runPlan({
 
   return execute({
     plan, store, rows, platform: resolvedPlatform, target, runId: id, reportDir, screenshots, useJev, maxJevCalls,
-    threshold, learn, serial, udid, deps: resolvedDeps, startedAt,
+    threshold, learn, serial, udid, deps: resolvedDeps, startedAt, keepStuckSession,
   });
 }
 
@@ -607,7 +687,7 @@ async function resumeRun(runId, { planPath, deps = {}, actor = 'human' } = {}) {
   if (actor === 'agent') {
     const sensitiveLegs = sensitiveLegsFrom(plan, store || null, k);
     if (sensitiveLegs.length) {
-      const numbers = sensitiveLegs.map((leg) => leg.index + 1).join(', ');
+      const numbers = legNumbers(sensitiveLegs);
       return invalid({
         status: 'refused',
         runId,
@@ -652,4 +732,4 @@ async function resumeRun(runId, { planPath, deps = {}, actor = 'human' } = {}) {
   });
 }
 
-module.exports = { runPlan, resumeRun, newRunId, stamp };
+module.exports = { runPlan, resumeRun, newRunId, stamp, resolvePlanPath };

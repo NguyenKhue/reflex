@@ -17,6 +17,8 @@ Usage: reflex <command> [options] [--workspace <dir>] [--json]
   plan validate <plan>                                check a flow plan and its screens without touching the device
   run <plan> [--case id] [--serial s] [--platform p] [--app pkg]
              [--screenshots all|fail|none] [--no-jev] [--jev-threshold n] [--no-learn] [--run-id id] [--max-jev-calls n] [--agent]
+  run <folder> [--match text] [run options except --case/--run-id]
+             every *.plan.md in the folder in name order; one pass/fail table (reports/suite_*/suite.md)
   resume <runId> [--plan p] [--agent]                continue a run that stopped with needs_agent (from its leg)
   --agent                                             mark the caller as an agent: refuse plans/resumes that would enter credentials (always on for the MCP server)
   snapshot [--serial s] [--platform p] [--app key]    visible texts on the device now
@@ -117,6 +119,28 @@ async function main(argv) {
       }
       case 'run': {
         const { runPlan } = require('../runner/run');
+        const { runSuite, suiteDir } = require('../runner/suite');
+        const dir = suiteDir(positionals[1]);
+        if (dir) {
+          if (str(flags, 'case') || str(flags, 'run-id')) {
+            throw new Error('--case and --run-id belong to a single plan, not to a folder of plans');
+          }
+          const { exitCode } = await runSuite({
+            dir,
+            match: str(flags, 'match') || undefined,
+            platform,
+            serial,
+            udid,
+            app: str(flags, 'app'),
+            screenshots: str(flags, 'screenshots') || 'fail',
+            useJev: flags.jev !== false,
+            jevThreshold: str(flags, 'jev-threshold') || undefined,
+            learn: flags.learn !== false,
+            maxJevCalls: Number(str(flags, 'max-jev-calls')) || 30,
+            actor: flags.agent === true ? 'agent' : 'human',
+          });
+          return exitCode;
+        }
         const { exitCode } = await runPlan({
           planPath: positionals[1],
           caseId: str(flags, 'case'),

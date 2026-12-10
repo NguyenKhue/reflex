@@ -186,3 +186,33 @@ test('secretKeys covers declared secrets and the always-secret names', () => {
   for (const name of ['password', 'pin', 'otp']) assert.ok(keys.has(name));
   assert.ok(!keys.has('phone'));
 });
+
+// ── teardown ──────────────────────────────────────────────────────────────────────────
+
+const TEARDOWN_HEAD = '---\nname: t\napp: example\ngoal: g\nflow:\n  - { at: core/home, to: core/login }\n';
+
+test('teardown is a list of legs or { launch, flow }, and launches with relaunch unless told otherwise', () => {
+  const list = tempPlan(`${TEARDOWN_HEAD}teardown:\n  - { at: core/home, to: core/home }\n---\n`)();
+  assert.deepEqual(list.teardown, { launch: 'relaunch', flow: [{ at: 'core/home', to: 'core/home' }] });
+  const mapping = tempPlan(`${TEARDOWN_HEAD}teardown:\n  launch: attach\n  flow:\n    - { at: core/login, to: core/home }\n---\n`)();
+  assert.equal(mapping.teardown.launch, 'attach');
+  assert.equal(tempPlan(`${TEARDOWN_HEAD}---\n`)().teardown, null);
+});
+
+test('a broken teardown is rejected with the teardown leg named', () => {
+  assert.throws(tempPlan(`${TEARDOWN_HEAD}teardown: { launch: later, flow: [{ at: core/home, to: core/home }] }\n---\n`), /"teardown.launch" must be one of/);
+  assert.throws(tempPlan(`${TEARDOWN_HEAD}teardown: { flow: [] }\n---\n`), /"teardown.flow" must be a non-empty list/);
+  assert.throws(tempPlan(`${TEARDOWN_HEAD}teardown: [{ at: core/home, to: core/home, go: 1 }]\n---\n`), /teardown leg 1: unknown key\(s\) go/);
+  const ghost = synthetic({ teardown: { launch: 'relaunch', flow: [{ at: 'core/home', to: 'core/ghost' }] } });
+  assert.match(validatePlan(ghost, { store }).errors.join('\n'), /teardown leg 1 .*screen "core\/ghost" does not exist/);
+  const broken = synthetic({ teardown: { launch: 'relaunch', flow: [{ at: 'core/home', to: 'core/login' }, { at: 'core/home', to: 'core/home' }] } });
+  assert.match(validatePlan(broken, { store }).errors.join('\n'), /teardown leg 2 .*"at" must be the previous leg's "to"/);
+});
+
+test('a teardown leg that enters credentials makes the plan sensitive', () => {
+  const { planSensitivity, legNumbers } = require('../../src/supervisor/sensitivity');
+  const sensitive = synthetic({ teardown: { launch: 'relaunch', flow: [{ at: 'core/home', to: 'core/home', sensitive: true }] } });
+  const result = planSensitivity(sensitive, store);
+  assert.equal(result.sensitive, true);
+  assert.equal(legNumbers(result.legs), 'teardown 1');
+});

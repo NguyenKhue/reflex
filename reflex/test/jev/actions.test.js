@@ -38,7 +38,7 @@ test('each unique text node becomes one press action, top-to-bottom', () => {
 
   assert.deepEqual(presses.map((action) => action.id), ['pe10', 'pe11', 'pe12', 'pe13', 'pe14', 'pe15', 'pe16', 'pe17']);
   assert.equal(presses[0].description, 'Tap "Acme Example"');
-  assert.equal(presses.find((action) => action.id === 'pe15').node.pinned, '@e15~s7');
+  assert.equal(presses.find((action) => action.id === 'pe15').node.pinned, '@e15-s7');
   assert.equal(actions.some((action) => action.kind === 'fill'), false);
 });
 

@@ -11,6 +11,7 @@
 const fs = require('fs');
 const path = require('path');
 const { parseUiautomatorDump } = require('./uiautomator');
+const { useOwnDaemon } = require('./daemonHome');
 const { execFileSync } = require('child_process');
 
 const APP_OPEN_TIMEOUT_MS = 120000;
@@ -145,6 +146,15 @@ function aggregatedLabels(rawNodes) {
  * app package is known; nodes without a bundleId are kept because the app's own
  * Compose/RN nodes often carry none.
  */
+/**
+ * A ref pinned to the snapshot it came from, so a press after the screen moved on is refused rather than
+ * landing on whatever now holds that number. agent-device 0.21.48 spells the pin `@e12-s3`; the older
+ * `@e12~s3` is refused outside replayed .ad scripts (found 2026-12-10, every tap of a live run).
+ */
+function pinRef(ref, generation) {
+  if (!ref) return null;
+  return generation === undefined || generation === null ? `@${ref}` : `@${ref}-s${generation}`;
+}
 function normalizeSnapshot(raw, appId) {
   const source = raw || {};
   const generation = source.refsGeneration;
@@ -161,7 +171,7 @@ function normalizeSnapshot(raw, appId) {
     const value = node.value || '';
     nodes.push({
       ref,
-      pinned: ref ? (generation === undefined || generation === null ? `@${ref}` : `@${ref}~s${generation}`) : null,
+      pinned: pinRef(ref, generation),
       type: node.type || '',
       role: shortRole(node.type),
       label,
@@ -193,6 +203,16 @@ function normalizeSnapshot(raw, appId) {
   };
 }
 
+/** agent-device's refusal of a target that never came to rest (reason targetStillMoving). */
+const STILL_MOVING = /no confirmed resting position|target_still_moving|still moving/i;
+
+/** The centre of a node's box, or null when the target carries none. */
+function rectCenter(target) {
+  const rect = target && typeof target === 'object' ? target.rect : null;
+  if (!rect || !Number.isFinite(rect.x) || !Number.isFinite(rect.width) || !Number.isFinite(rect.y) || !Number.isFinite(rect.height)) return null;
+  return { x: Math.round(rect.x + rect.width / 2), y: Math.round(rect.y + rect.height / 2) };
+}
+
 /** Accepts a normalised node (its pinned ref), `{ selector }` or `{ x, y }` like the raw client. */
 function targetArgs(target) {
   if (!target) throw new Error('an action needs a target');
@@ -202,9 +222,8 @@ function targetArgs(target) {
   if (target.selector) return { selector: target.selector };
   if (target.x !== undefined && target.y !== undefined) return { x: target.x, y: target.y };
   // A node read through uiautomator has no ref: tap the centre of its box.
-  if (target.rect && Number.isFinite(target.rect.x) && Number.isFinite(target.rect.width)) {
-    return { x: Math.round(target.rect.x + target.rect.width / 2), y: Math.round(target.rect.y + target.rect.height / 2) };
-  }
+  const center = rectCenter(target);
+  if (center) return center;
   throw new Error('unsupported target: expected a node, { selector } or { x, y }');
 }
 
@@ -247,6 +266,8 @@ function createDeviceBackend({
       client = await clientFactory();
       return client;
     }
+    // Reflex's own daemon, never the one the agent-device CLI or MCP server shares (daemonHome.js).
+    const stateDir = useOwnDaemon();
     let mod;
     try {
       mod = await import('agent-device');
@@ -254,6 +275,7 @@ function createDeviceBackend({
       throw new Error(NOT_INSTALLED);
     }
     client = mod.createAgentDeviceClient({
+      stateDir,
       session,
       lockPolicy: 'reject',
       lockPlatform: platform,
@@ -300,7 +322,16 @@ function createDeviceBackend({
   // intercepted by a caller (or a test) that patches the public press().
   async function pressTarget(target, { settle = true } = {}) {
     const client_ = await getClient();
-    await client_.interactions.press({ ...selection(), ...targetArgs(target), ...pressOptions(settle) });
+    try {
+      await client_.interactions.press({ ...selection(), ...targetArgs(target), ...pressOptions(settle) });
+    } catch (error) {
+      // agent-device 0.21.48 waits for a ref to stop moving before it presses, and refuses one that never
+      // does. Something that animates in place (ClamTone's now-playing card, 2026-12-10) never rests, yet
+      // its box from the snapshot just read is where it is: press the centre of that box instead.
+      const center = STILL_MOVING.test(String((error && error.message) || error)) ? rectCenter(target) : null;
+      if (!center) throw error;
+      await client_.interactions.press({ ...selection(), ...center, ...pressOptions(settle) });
+    }
   }
 
   async function takeSnapshot({ raw: wantRaw = false } = {}) {

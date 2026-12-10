@@ -18,7 +18,7 @@ const { readStatus, writeStatus } = require('../runner/status');
 const { newRunId } = require('../runner/run');
 const { appKey } = require('../runner/app');
 const { loadStore } = require('../screens/store');
-const { planSensitivity } = require('../supervisor/sensitivity');
+const { planSensitivity, legNumbers } = require('../supervisor/sensitivity');
 
 const BIN = path.join(__dirname, '..', '..', 'bin', 'reflex.js');
 const LIVE_STATES = new Set(['starting', 'running']);
@@ -71,7 +71,7 @@ async function runStart({ plan, case: caseId, serial, platform, screenshots, noJ
   try { store = loadStore(root, appKey(loaded)); } catch (_) { store = null; }
   const sensitivity = planSensitivity(loaded, store);
   if (sensitivity.sensitive) {
-    const numbers = sensitivity.legs.map((leg) => leg.index + 1).join(', ');
+    const numbers = legNumbers(sensitivity.legs);
     throw new Error(`requires_human: plan "${loaded.name}" has sensitive leg(s) ${numbers} that enter credentials; start it yourself or from CI: reflex run <plan file>`);
   }
   const runId = newRunId(loaded.name);
@@ -90,7 +90,7 @@ async function resumeStart({ runId, plan }, options = {}) {
   // The runner wrote which remaining legs enter credentials: an agent may not continue this run.
   const resume = JSON.parse(fs.readFileSync(path.join(reportDir, 'resume.json'), 'utf8'));
   if (resume.sensitive && resume.sensitive.blocksAgent) {
-    const numbers = (resume.sensitive.remaining || []).map((leg) => leg.index + 1).join(', ');
+    const numbers = legNumbers(resume.sensitive.remaining || []);
     throw new Error(`requires_human: resuming run "${runId}" from leg ${resume.legIndex + 1} would run sensitive leg(s) ${numbers}; resume it yourself: reflex resume ${runId}`);
   }
   writeStatus(reportDir, { state: 'starting' });

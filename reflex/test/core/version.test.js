@@ -39,7 +39,9 @@ test('2. CONTRACT_VERSION is 0.1.0 and the package version and the changelog top
   assert.equal(CONTRACT_VERSION, '0.1.0');
   assert.match(PKG.version, /^\d+\.\d+\.\d+$/);
   assert.equal(PKG.version, '0.5.0');
-  const heading = fs.readFileSync(CHANGELOG, 'utf8').match(/^## .*$/m);
+  // An "## Unreleased" section on top collects changes until the next release; the first versioned
+  // entry under it is the one that has to agree with the package.
+  const heading = fs.readFileSync(CHANGELOG, 'utf8').match(/^## (?!Unreleased\b).*$/m);
   assert.ok(heading, 'CHANGELOG.md has no "## " entry');
   assert.ok(heading[0].startsWith(`## ${PKG.version}`), `changelog top entry "${heading[0]}" does not start with "## ${PKG.version}"`);
 });

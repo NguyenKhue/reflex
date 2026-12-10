@@ -763,3 +763,52 @@ test('(3c) a second popup of the same kind right after the first is handled agai
   assert.equal(backend.screen, 'login_phone');
   assert.equal(backend.log.filter((item) => item.kind === 'press' && item.label === 'Để sau').length, 2);
 });
+
+// ── a leg's own steps get one more go once an exception that swallowed them is handled ──
+
+const UPDATE_SHEET = { id: 'update_sheet', when: { allText: ['Ứng dụng có bản mới'] }, do: { tap: 'Bỏ qua' } };
+
+/** The leg's own tap lands on a sheet that slid over Home; the rule closes it. */
+function swallowedStepsSetup({ sticky = false } = {}) {
+  const moves = { ...MOVES, home: { 'Đăng nhập': 'home_popup' }, home_popup: { 'Bỏ qua': 'home' } };
+  const base = setup({ moves, screens: { home: { normal: [], exceptions: [UPDATE_SHEET] } }, jev: null });
+  const press = base.backend.press.bind(base.backend);
+  base.backend.press = async (node) => {
+    const result = await press(node);
+    if (node.text === 'Bỏ qua' && !sticky) moves.home = { 'Đăng nhập': 'login_phone' };
+    return result;
+  };
+  return base;
+}
+const OWN_STEPS_LEG = { at: 'core/home', to: 'core/login_phone', steps: [tap('Đăng nhập')] };
+
+test('(L1 → L0) leg steps swallowed by an overlay run again once the rule closed it, instead of going to L3', async () => {
+  const { run, backend } = swallowedStepsSetup();
+  const result = await run([OWN_STEPS_LEG]);
+
+  assert.equal(result.status, 'pass', JSON.stringify(LEVELS(result)));
+  assert.equal(backend.screen, 'login_phone');
+  assert.deepEqual(LEVELS(result), [
+    [0, 'L1', 'update_sheet', true],
+    [0, 'L0', 'leg steps (again, after an exception)', true],
+    [0, 'L0', 'arrived', true],
+  ]);
+});
+
+test('(L1 → L0) leg steps get one more go, not more: an overlay that keeps coming back still ends the leg', async () => {
+  const { run, backend } = swallowedStepsSetup({ sticky: true });
+  const result = await run([OWN_STEPS_LEG]);
+
+  assert.equal(result.status, 'needs_agent');
+  assert.equal(result.reason, 'no_jev');
+  assert.equal(backend.log.filter((item) => item.kind === 'press' && item.label === 'Đăng nhập').length, 2);
+});
+
+test('(L1 → L0) an at == to leg never runs its steps twice', async () => {
+  const moves = { ...MOVES, home: { 'Đăng nhập': 'home_popup' }, home_popup: { 'Bỏ qua': 'home' } };
+  const { run, backend } = setup({ moves, screens: { home: { normal: [], exceptions: [UPDATE_SHEET] } }, jev: null });
+  const result = await run([{ at: 'core/home', to: 'core/home', steps: [tap('Đăng nhập')] }]);
+
+  assert.equal(result.status, 'pass');
+  assert.equal(backend.log.filter((item) => item.kind === 'press' && item.label === 'Đăng nhập').length, 1);
+});

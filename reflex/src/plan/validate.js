@@ -88,8 +88,8 @@ function validatePlan(plan, { store = null, toolSpecs = DEVICE_TOOL_SPECS } = {}
   const known = new Set(inputNames);
   const check = (step, label, index) => checkStep(step, label, { toolSpecs, known, errors, warnings, index });
 
-  flow.forEach((leg, index) => {
-    const label = `flow leg ${index + 1} (${leg.at || '?'} → ${leg.to || '?'})`;
+  const checkLegs = (legs, kind) => legs.forEach((leg, index) => {
+    const label = `${kind} leg ${index + 1} (${leg.at || '?'} → ${leg.to || '?'})`;
     for (const key of ['at', 'to']) {
       const id = leg[key];
       if (typeof id !== 'string' || !SCREEN_ID.test(id)) {
@@ -98,7 +98,7 @@ function validatePlan(plan, { store = null, toolSpecs = DEVICE_TOOL_SPECS } = {}
       }
       if (store && !store.screens.has(id)) errors.push(`${label}: screen "${id}" does not exist in screens/${plan.app}/`);
     }
-    const previous = flow[index - 1];
+    const previous = legs[index - 1];
     if (previous && leg.at !== previous.to) {
       errors.push(`${label}: "at" must be the previous leg's "to" ("${previous.to}")`);
     }
@@ -108,8 +108,13 @@ function validatePlan(plan, { store = null, toolSpecs = DEVICE_TOOL_SPECS } = {}
       if (!inputNames.has(key)) errors.push(`${label}: data key "${key}" is not a declared input`);
     }
   });
+  checkLegs(flow, 'flow');
 
   (plan.verify || []).forEach((step, index) => check(step, `verify ${index + 1}`, index));
+
+  // The teardown runs after every row, also one that failed on its first leg: it may read what the
+  // flow captured (`known` keeps those), but a capture the row never reached is then just missing.
+  if (plan.teardown) checkLegs(plan.teardown.flow || [], 'teardown');
 
   // A simulator can be wiped (its data container is a host folder), a physical iPhone cannot: which
   // one a run gets is only known at run time, so this is a warning and resetApp decides.

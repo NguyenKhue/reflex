@@ -22,7 +22,7 @@
   },
   "optionalDependencies": {
     "@typesafe-ai/sdk": "0.6.0",
-    "agent-device": "0.21.20"
+    "agent-device": "0.21.48"
   },
   "devDependencies": {
     "typescript": "7.0.2"

@@ -58,7 +58,7 @@ test('snapshot asks for a full capture and normalises the app screen', async () 
 
   assert.deepEqual(client.calls.snapshot[0], { platform: 'android', serial: SERIAL, forceFull: true, timeoutMs: 30000 });
   assert.equal(snap.nodes.some((node) => node.text === '9:41'), false);
-  assert.equal(snap.nodes.find((node) => node.ref === 'e17').pinned, '@e17~s7');
+  assert.equal(snap.nodes.find((node) => node.ref === 'e17').pinned, '@e17-s7');
   assert.deepEqual(backend.meta(), {
     backend: 'agent-device',
     platform: 'android',
@@ -95,10 +95,10 @@ test('actions carry the pinned ref and the shared settle options', async () => {
   await backend.back();
 
   const settle = { settle: true, settleQuietMs: 111, timeoutMs: 222 };
-  assert.deepEqual(client.calls.press[0], { platform: 'android', serial: SERIAL, ref: '@e17~s7', ...settle });
+  assert.deepEqual(client.calls.press[0], { platform: 'android', serial: SERIAL, ref: '@e17-s7', ...settle });
   assert.deepEqual(client.calls.press[1], { platform: 'android', serial: SERIAL, selector: 'label="Huỷ"', ...settle });
   assert.deepEqual(client.calls.press[2], { platform: 'android', serial: SERIAL, x: 10, y: 20, ...settle });
-  assert.deepEqual(client.calls.fill[0], { platform: 'android', serial: SERIAL, ref: '@e17~s7', text: '0900000099', delayMs: 150, ...settle });
+  assert.deepEqual(client.calls.fill[0], { platform: 'android', serial: SERIAL, ref: '@e17-s7', text: '0900000099', delayMs: 150, ...settle });
   assert.equal(client.calls.scroll[0].direction, 'up');
   assert.equal(client.calls.scroll[0].amount, undefined);
   assert.equal(client.calls.scroll[1].amount, 0.5);
@@ -298,9 +298,9 @@ test('iOS: an XCTest type failure after the keys landed is not a fill failure', 
   const client = fakeClient();
   client.interactions.fill = async () => { throw new Error('XCTest recorded a failure while executing type; the action may not have been performed.'); };
   const ios = createDeviceBackend({ platform: 'ios', udid: 'SIM-1', appId: APP, clientFactory: () => client });
-  assert.deepEqual(await ios.fill({ ref: 'e2', pinned: '@e2~s1', editable: true }, '0000'), { ok: true, uncertain: true });
+  assert.deepEqual(await ios.fill({ ref: 'e2', pinned: '@e2-s1', editable: true }, '0000'), { ok: true, uncertain: true });
   const android = createDeviceBackend({ platform: 'android', serial: SERIAL, appId: APP, fastInput: false, clientFactory: () => client });
-  await assert.rejects(() => android.fill({ ref: 'e2', pinned: '@e2~s1', editable: true }, 'Mật khẩu'), /XCTest/);
+  await assert.rejects(() => android.fill({ ref: 'e2', pinned: '@e2-s1', editable: true }, 'Mật khẩu'), /XCTest/);
 });
 
 test('iOS: a Compose field is tapped at its trailing edge, emptied and typed one key at a time', async () => {
@@ -397,9 +397,27 @@ test('iOS: the runner text check is not a verdict, and its quoted values never t
   let observed = '2.000';
   client.interactions.fill = async () => { throw new Error(`text entry verification failed: expected "2000", observed "${observed}"`); };
   const ios = createDeviceBackend({ platform: 'ios', udid: 'SIM-1', appId: APP, clientFactory: () => client });
-  const field = { ref: 'e2', pinned: '@e2~s1', editable: true };
+  const field = { ref: 'e2', pinned: '@e2-s1', editable: true };
   for (observed of ['2.000', '', '••••••', '20']) {
     const result = await ios.fill(field, '2000');
     assert.deepEqual(result, { ok: true, uncertain: true });
   }
+});
+
+test('a ref that never comes to rest is pressed at the centre of its box (agent-device 0.21.48)', async () => {
+  const client = fakeClient();
+  client.interactions.press = async (args) => {
+    client.calls.press.push(args);
+    if (args.ref) throw new Error('Ref @e24 had no confirmed resting position when the transition window ran out');
+  };
+  const backend = androidBackend(client);
+  const moving = { ref: 'e24', pinned: '@e24-s3', rect: { x: 100, y: 200, width: 300, height: 40 } };
+
+  await backend.press(moving);
+  assert.deepEqual(client.calls.press.map((call) => call.ref || [call.x, call.y]), ['@e24-s3', [250, 220]]);
+
+  // Without a box there is nowhere to fall back to, and any other refusal is not this one.
+  await assert.rejects(() => backend.press({ ref: 'e24', pinned: '@e24-s3' }), /resting position/);
+  client.interactions.press = async () => { throw new Error('Invalid ref'); };
+  await assert.rejects(() => backend.press(moving), /Invalid ref/);
 });

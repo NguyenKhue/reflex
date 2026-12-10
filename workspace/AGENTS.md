@@ -86,11 +86,20 @@ flow:
       - { tool: assert_text, args: { text: "Network & Internet", exact: true } }
 verify:
   - { tool: assert_text, args: { text: "Network & Internet", exact: true, timeout: 5000 } }
+teardown:                        # tuỳ chọn: dọn những gì plan tạo ra, chạy sau MỖI row dù pass hay fail
+  launch: relaunch               # mặc định relaunch (row có thể dừng ở bất kỳ đâu) | attach | fresh
+  flow:
+    - { at: core/home, to: core/home }
 ---
 ```
 
 Mỗi chặng có thể có `intent`, `data` (ghi đè giá trị row cho riêng chặng đó), `checks`, và `steps` (thao tác
 riêng của plan, chạy thay `normal.yml`, không được học). `at` của chặng sau phải bằng `to` của chặng trước.
+
+`teardown` là các chặng dọn dẹp (xoá mix/bản nháp plan đã tạo) để lần chạy sau không gặp lại dữ liệu cũ. Nó chạy
+sau verdict và sau ảnh lỗi của từng row, **không đổi verdict**: teardown fail chỉ là cảnh báo trong report. Row
+dừng `needs_agent` thì teardown đợi, và chạy khi `resume` xong (trong suite thì không ai resume, nên teardown chạy luôn). Chặng teardown nhập thông tin đăng nhập thì cả plan
+bị coi là nhạy cảm (agent không được chạy).
 Thiếu cột data thì lấy lần lượt từ `{env:VAR}`, `.env` (`REFLEX_TEST_PHONE/PASSWORD/PIN`), rồi `defaults.account` của manifest (chỉ giá trị không nhạy cảm).
 
 ## Quy trình khi nhận yêu cầu test
@@ -110,6 +119,12 @@ Thiếu cột data thì lấy lần lượt từ `{env:VAR}`, `.env` (`REFLEX_TE
 5. `reflex plan validate plans/<app>/<slug>.plan.md`, sửa tới khi ok.
 6. `reflex run plans/<app>/<slug>.plan.md --serial <s> --screenshots fail --json` rồi đọc dòng
    `REFLEX_JSON`. Exit: `0` pass, `1` fail/blocked/error/invalid, `3` needs_agent.
+   Cả thư mục: `reflex run plans/<app>/ --serial <s> [--match <chữ trong tên file>]` chạy mọi `*.plan.md`
+   theo thứ tự tên, in một bảng pass/fail (kèm đường dẫn report và ảnh lỗi) vào `reports/suite_*/suite.md`.
+   Plan lỗi runner (`error`, vd daemon không trả lời) thì daemon của reflex được khởi động lại trước plan sau.
+   Máy rớt khỏi adb (cáp lỏng) thì suite đợi máy quay lại tối đa 90 giây rồi chạy tiếp; không quay lại thì dừng,
+   các plan còn lại ghi `skipped`. Teardown fail (kể cả một bước fail trong chặng `at == to`) hiện trong cột lý do.
+   Plan dừng `needs_agent` trong suite thì suite đi tiếp: muốn resume, chạy riêng plan đó.
 7. **Báo cáo**: status từng row (`pass`/`fail`/`blocked`/`needs_agent`), chặng dừng + lý do, `captures`, số
    lần gọi Jev, mục **"Knowledge changes"** (case/rule đã học, lên hạng, hạ cấp, gỡ) và đường dẫn report.
    Nhắc người dùng xem lại phần đã học bằng `reflex knowledge review --app <key>` trước khi tin nó.
@@ -128,6 +143,14 @@ action (bấm / điền input theo TÊN / cuộn / back, hoặc verdict `arrived
   `history.yml`). `verified` sai thì hạ xuống `learned`. `pinned: true` và `_shared` không bao giờ bị đổi.
 - Jev không đủ tự tin, hết ngân sách, lặp action, hoặc màn không nhận diện được → dừng `needs_agent`.
 - `--no-learn`: chạy mà không ghi gì vào `screens/` (CI, debug).
+- Chặng có `steps` riêng mà thao tác bị một lớp phủ nuốt (exception L1 đóng nó), và máy vẫn ở `at`: `steps` được
+  chạy lại **một lần** rồi mới hỏi Jev. Không áp dụng cho chặng `at == to` (không phân biệt được bước bị nuốt với
+  bước đã làm xong, và xoá hai lần thì tệ hơn dừng).
+- Reflex chạy daemon agent-device **riêng** trong `~/.reflex/agent-device` (đổi bằng `REFLEX_AGENT_DEVICE_STATE_DIR`),
+  nên daemon mới hơn của CLI/MCP agent-device không chặn run nữa. Thiết bị thì vẫn chỉ một phiên giữ: đang có
+  phiên CLI/MCP agent-device trên máy thì run lỗi `DEVICE_IN_USE` ("ownership claim…") kèm gợi ý; đóng phiên đó
+  (`agent-device close`) rồi chạy lại. Suite gặp lỗi này thì dừng, các plan còn lại ghi `skipped`.
+  `reflex doctor` báo phiên bản của cả hai daemon.
 
 ### Khi run trả `needs_agent` (exit 3)
 

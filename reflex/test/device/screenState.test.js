@@ -32,7 +32,7 @@ test('normalizeSnapshot drops other packages, pins refs and keeps unmapped nodes
   assert.ok(Number.isFinite(snap.takenAt));
 
   const acme = snap.nodes.find((node) => node.ref === 'e10');
-  assert.equal(acme.pinned, '@e10~s7');
+  assert.equal(acme.pinned, '@e10-s7');
   assert.equal(acme.role, 'textview');
   assert.equal(acme.text, 'Acme Example');
   assert.equal(acme.enabled, true);
