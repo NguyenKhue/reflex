@@ -179,3 +179,38 @@ test('a device that drops off adb is waited for, not restarted around; the suite
   assert.deepEqual(lost.summary.plans.map((row) => row.status), ['error', 'skipped', 'skipped']);
   assert.match(lost.summary.plans[1].error, /did not come back/);
 });
+
+test('the plans of a suite share one device session; a stuck or erring plan drops it', async () => {
+  const opened = [];
+  const closed = [];
+  const base = deps();
+  delete base.createBackend;
+  let calls = 0;
+  const { summary } = await runSuite({
+    dir: suite,
+    screenshots: 'none',
+    deps: {
+      ...base,
+      resetDaemon: async () => true,
+      openSharedBackend: (options) => {
+        const backend = createScreenDevice({ screens: SCREENS, moves: MOVES, start: 'home' });
+        const close = backend.close.bind(backend);
+        backend.close = async () => { closed.push(options.session); return close(); };
+        opened.push(options.session);
+        return backend;
+      },
+      // a passes, b errs, c passes: b drops the session, c opens a new one.
+      runPlan: async (args) => {
+        calls += 1;
+        const backend = args.deps.createBackend({ platform: 'android', serial: 'S', appId: 'dev.example' });
+        await backend.close();
+        if (calls === 2) throw new Error('Daemon request timed out');
+        return { summary: { status: 'pass', rows: [] } };
+      },
+    },
+  });
+  assert.deepEqual(summary.plans.map((row) => row.status), ['pass', 'error', 'pass']);
+  assert.equal(opened.length, 2, 'a and b share one session, c gets a new one');
+  assert.ok(opened.every((name) => name === summary.suite), 'named after the suite');
+  assert.equal(closed.length, 2, 'closed once after the error and once at the end, never by a run');
+});

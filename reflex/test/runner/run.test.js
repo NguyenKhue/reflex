@@ -503,3 +503,18 @@ test('a run puts back the device settings that changed while it ran, and says wh
   assert.deepEqual(calls, [['read', 'S1'], ['restore', 'S1', { 'global/sysui_demo_allowed': null }]]);
   assert.deepEqual(summary.deviceSettingsRestored, [{ setting: 'global/sysui_demo_allowed', from: '1', to: null }]);
 });
+
+test('a teardown with when: not_pass is skipped after a passing row and runs after a failing one', async () => {
+  const onlyAfterFailure = TEARDOWN.replace('  launch: attach\n', '  launch: attach\n  when: not_pass\n');
+  fs.writeFileSync(path.join(root, 'plans', 'example', 'td_pass.plan.md'), withTeardown(PLAN, 'td_pass', onlyAfterFailure));
+  const passing = deviceDeps('home');
+  const pass = await runPlan({ planPath: 'plans/example/td_pass.plan.md', caseId: 'a', runId: 'td5', screenshots: 'none', deps: passing.deps });
+  assert.equal(pass.summary.status, 'pass');
+  assert.equal(tornDown(passing.backend), 0, 'nothing to clean after a pass');
+
+  fs.writeFileSync(path.join(root, 'plans', 'example', 'td_nopass.plan.md'), withTeardown(FAILING_VERIFY_PLAN, 'td_nopass', onlyAfterFailure));
+  const failing = deviceDeps('home');
+  const fail = await runPlan({ planPath: 'plans/example/td_nopass.plan.md', caseId: 'a', runId: 'td6', screenshots: 'none', deps: failing.deps });
+  assert.equal(fail.summary.status, 'fail');
+  assert.equal(tornDown(failing.backend), 1);
+});

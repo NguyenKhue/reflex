@@ -168,6 +168,32 @@ async function runSuite({
   fs.mkdirSync(reportDir, { recursive: true });
   log(`suite ${suiteId} | ${files.length} plan(s) in ${root ? path.relative(root, dir) || '.' : dir}${match ? ` matching "${match}"` : ''}`);
 
+  // One device session for the whole suite: opening one costs ~6.6 s on SM-M215F (2026-12-10) before
+  // the app is even launched, once per plan. Each run gets a view of it whose close() does nothing; a
+  // run that errs or gets stuck drops it, so the next plan starts on a new session. Tests pass their own.
+  let shared = null;
+  let sharedKey = null;
+  const dropShared = async () => {
+    const old = shared;
+    shared = null;
+    sharedKey = null;
+    if (old) {
+      try { await old.close(); } catch (_) { /* a dead session is gone already */ }
+    }
+  };
+  const openBackend = deps.openSharedBackend || ((options) => require('../core/builtins').createDefaultRegistry().create('device', 'agent-device', options));
+  const createBackend = deps.createBackend || ((options) => {
+    const key = JSON.stringify([options.platform, options.serial, options.udid, options.appId]);
+    if (!shared || key !== sharedKey) {
+      if (shared) dropShared();
+      shared = openBackend({ ...options, session: suiteId });
+      sharedKey = key;
+    }
+    const view = Object.create(shared);
+    view.close = async () => {};
+    return view;
+  });
+
   const rows = [];
   for (const [index, file] of files.entries()) {
     log(`━━ ${index + 1}/${files.length} ${file} ━━`);
@@ -179,13 +205,14 @@ async function runSuite({
         platform, serial, udid, app, screenshots, useJev, jevThreshold, learn, maxJevCalls, actor,
         keepStuckSession: false,
         // The suite prints one marker of its own; each run's summary comes back in its return value.
-        deps: { ...deps, print: () => {} },
+        deps: { ...deps, createBackend, print: () => {} },
       }));
     } catch (error) {
       summary = { status: 'error', error: error.message || String(error) };
     }
     const row = rowOf(file, summary, Date.now() - planStartedAt);
     rows.push(row);
+    if (row.status !== 'pass' && row.status !== 'fail') await dropShared();
     log(`${MARK[row.status] || '·'} ${row.plan}: ${row.status}${row.error ? ` — ${row.error}` : ''}`);
     const skipRest = (why) => {
       for (const rest of files.slice(index + 1)) {
@@ -218,6 +245,7 @@ async function runSuite({
     }
   }
 
+  await dropShared();
   const count = (status) => rows.filter((row) => row.status === status).length;
   const summary = {
     suite: suiteId,

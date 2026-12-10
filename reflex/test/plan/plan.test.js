@@ -193,7 +193,7 @@ const TEARDOWN_HEAD = '---\nname: t\napp: example\ngoal: g\nflow:\n  - { at: cor
 
 test('teardown is a list of legs or { launch, flow }, and launches with relaunch unless told otherwise', () => {
   const list = tempPlan(`${TEARDOWN_HEAD}teardown:\n  - { at: core/home, to: core/home }\n---\n`)();
-  assert.deepEqual(list.teardown, { launch: 'relaunch', flow: [{ at: 'core/home', to: 'core/home' }] });
+  assert.deepEqual(list.teardown, { launch: 'relaunch', when: 'always', flow: [{ at: 'core/home', to: 'core/home' }] });
   const mapping = tempPlan(`${TEARDOWN_HEAD}teardown:\n  launch: attach\n  flow:\n    - { at: core/login, to: core/home }\n---\n`)();
   assert.equal(mapping.teardown.launch, 'attach');
   assert.equal(tempPlan(`${TEARDOWN_HEAD}---\n`)().teardown, null);
@@ -202,6 +202,7 @@ test('teardown is a list of legs or { launch, flow }, and launches with relaunch
 test('a broken teardown is rejected with the teardown leg named', () => {
   assert.throws(tempPlan(`${TEARDOWN_HEAD}teardown: { launch: later, flow: [{ at: core/home, to: core/home }] }\n---\n`), /"teardown.launch" must be one of/);
   assert.throws(tempPlan(`${TEARDOWN_HEAD}teardown: { flow: [] }\n---\n`), /"teardown.flow" must be a non-empty list/);
+  assert.throws(tempPlan(`${TEARDOWN_HEAD}teardown: { when: sometimes, flow: [{ at: core/home, to: core/home }] }\n---\n`), /"teardown.when" must be one of always \/ not_pass/);
   assert.throws(tempPlan(`${TEARDOWN_HEAD}teardown: [{ at: core/home, to: core/home, go: 1 }]\n---\n`), /teardown leg 1: unknown key\(s\) go/);
   const ghost = synthetic({ teardown: { launch: 'relaunch', flow: [{ at: 'core/home', to: 'core/ghost' }] } });
   assert.match(validatePlan(ghost, { store }).errors.join('\n'), /teardown leg 1 .*screen "core\/ghost" does not exist/);

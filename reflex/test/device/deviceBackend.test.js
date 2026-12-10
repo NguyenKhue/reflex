@@ -421,3 +421,61 @@ test('a ref that never comes to rest is pressed at the centre of its box (agent-
   client.interactions.press = async () => { throw new Error('Invalid ref'); };
   await assert.rejects(() => backend.press(moving), /Invalid ref/);
 });
+
+test('a settling action waits at most 2 s for a quiet UI by default, never past the action timeout', async () => {
+  const client = fakeClient();
+  const backend = createDeviceBackend({ platform: 'android', serial: SERIAL, appId: APP, clientFactory: () => client });
+  await backend.press({ x: 1, y: 2 });
+  assert.equal(client.calls.press[0].timeoutMs, 2000);
+  const tight = fakeClient();
+  await createDeviceBackend({ platform: 'android', serial: SERIAL, appId: APP, clientFactory: () => tight, actionTimeoutMs: 500 }).press({ x: 1, y: 2 });
+  assert.equal(tight.calls.press[0].timeoutMs, 500);
+  const set = fakeClient();
+  await createDeviceBackend({ platform: 'android', serial: SERIAL, appId: APP, clientFactory: () => set, settleTimeoutMs: 4000 }).press({ x: 1, y: 2 });
+  assert.equal(set.calls.press[0].timeoutMs, 4000);
+});
+
+test('settles that never come are skipped after two, and tried again every eighth action', async () => {
+  const client = fakeClient();
+  let settles = false;
+  client.interactions.press = async (args) => {
+    client.calls.press.push(args);
+    return args.settle ? { settle: { settled: settles, waitedMs: 2000 } } : {};
+  };
+  const backend = createDeviceBackend({ platform: 'android', serial: SERIAL, appId: APP, clientFactory: () => client });
+  for (let i = 0; i < 10; i += 1) await backend.press({ x: 1, y: 2 });
+  const asked = client.calls.press.map((args) => args.settle);
+  // Two unsettled answers, then skipped (a short pause instead) except the eighth skipped one, a probe.
+  assert.deepEqual(asked, [true, true, false, false, false, false, false, false, false, true]);
+  settles = true;
+  await backend.press({ x: 1, y: 2 }); // still skipping: the probe above came back unsettled again
+  for (let i = 0; i < 7; i += 1) await backend.press({ x: 1, y: 2 });
+  assert.equal(client.calls.press.at(-1).settle, true, 'the next probe settles, so settling is back');
+  await backend.press({ x: 1, y: 2 });
+  assert.equal(client.calls.press.at(-1).settle, true);
+  await backend.press({ x: 1, y: 2 }, { settle: false });
+  assert.equal(client.calls.press.at(-1).settle, false, 'an explicit no-settle press stays one');
+});
+
+test('relaunching the app the session already opened goes through adb, and falls back when adb cannot', async () => {
+  const client = fakeClient();
+  const adbCalls = [];
+  let startOk = true;
+  const execFile = (_bin, argv) => {
+    adbCalls.push(argv.slice(2).join(' '));
+    if (argv.includes('resolve-activity')) return `priority=0\n${APP}/.MainActivity\n`;
+    if (argv.includes('start')) return startOk ? 'Starting: Intent\nStatus: ok\n' : 'Error: Activity not started\n';
+    return '';
+  };
+  const backend = androidBackend(client, { execFile });
+  await backend.open({ app: APP });
+  assert.equal(client.calls.open.length, 1, 'the first open is the client\'s: it opens the session');
+  await backend.open({ app: APP });
+  assert.equal(client.calls.open.length, 1, 'the relaunch did not go through the client');
+  assert.deepEqual(adbCalls.slice(-2), [`shell am force-stop ${APP}`, `shell am start -W -n ${APP}/.MainActivity`]);
+  await backend.open({ app: APP, relaunch: false });
+  assert.equal(client.calls.open.length, 2, 'bringing the app forward without a relaunch stays the client\'s');
+  startOk = false;
+  await backend.open({ app: APP });
+  assert.equal(client.calls.open.length, 3, 'a failed adb start falls back to the client');
+});
