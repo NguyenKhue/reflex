@@ -1,7 +1,24 @@
 # A full-screen interstitial ad can appear after navigation. It is a dismissable promotion, not an error.
 - id: interstitial_ad
-  when: { anyId: ["app-interstitial-slot"] }
+  when: { anyId: [ "app-interstitial-slot" ] }
   do: { tap: "Close" }
   status: verified
   confidence: null
   learnedFrom: null
+
+# Android's one-time "Viewing full screen" hint draws over the first full-screen interstitial on a
+# new device or emulator, and hides the ad's Close (seen on emulator-5554, API 37, 2026-12-10).
+# It is system education, not consent: "Got it" only dismisses it.
+- id: immersive_mode_hint
+  when: { allText: [ "Viewing full screen", "Got it" ] }
+  do: { tap: "Got it" }
+  status: draft
+  confidence: null
+  learnedFrom: null
+
+# The Google Mobile Ads SDK's own overlay over a TEST native ad ("No implementation issues found"). Dismiss
+# only closes the validator, it is not a tap on the ad. It covers the rows under the ad (Your mixes).
+- id: admob_native_validator
+  when: { allText: [ "AdMob native ad validator", "Dismiss" ] }
+  do: { tap: "Dismiss" }
+  status: verified

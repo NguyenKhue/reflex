@@ -1,11 +1,11 @@
 - to: paywall/main
   intent: "Keep this sound, which opens Premium"
   steps:
-    - { tool: tap_text, args: { text: ["Keep this sound", "Giữ âm thanh này"], exact: true } }
-  status: draft
+    - { tool: tap_text, args: { text: [ "Keep this sound", "Giữ âm thanh này" ], exact: true } }
+  status: verified
 
 - to: matching/profile
   intent: "Stop the preview"
   steps:
-    - { tool: tap_text, args: { text: ["Stop", "Dừng"], exact: true } }
+    - { tool: tap_text, args: { text: [ "Stop", "Dừng" ], exact: true } }
   status: draft

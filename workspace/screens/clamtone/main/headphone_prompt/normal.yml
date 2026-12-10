@@ -1,0 +1,11 @@
+- to: main/listen
+  intent: "Play anyway without headphones (from the Listen tab)"
+  steps:
+    - { tool: tap_text, args: { text: ["Play anyway", "Vẫn phát"], exact: true } }
+  status: draft
+
+- to: player/main
+  intent: "Play anyway without headphones (from the player)"
+  steps:
+    - { tool: tap_text, args: { text: ["Play anyway", "Vẫn phát"], exact: true } }
+  status: draft

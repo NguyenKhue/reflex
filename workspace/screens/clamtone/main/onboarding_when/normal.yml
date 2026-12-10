@@ -1,5 +1,5 @@
 - to: main/onboarding_sounds
   intent: "Skip the when question"
   steps:
-    - { tool: tap_text, args: { text: ["Skip", "Bỏ qua"], exact: true } }
-  status: draft
+    - { tool: tap_text, args: { text: [ "Skip", "Bỏ qua" ], exact: true } }
+  status: verified

@@ -15,3 +15,9 @@
   steps:
     - { tool: tap_text, args: { text: [ "You", "Bạn" ], exact: true } }
   status: draft
+
+- to: main/night
+  intent: "Open tonight's night from its Start button"
+  steps:
+    - { tool: tap_text, args: { text: ["Start", "Bắt đầu"], exact: true } }
+  status: draft

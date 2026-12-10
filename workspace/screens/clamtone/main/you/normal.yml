@@ -17,9 +17,12 @@
   status: draft
 
 - to: main/text_size
-  intent: "Open the Text size setting"
+  intent: "Open the Larger text picker (a sheet, not a screen of its own)"
   steps:
-    - { tool: tap_text, args: { text: [ "Text size" ], exact: true } }
+    - { tool: scroll_to_text, args: { text: ["Larger text", "Chữ lớn hơn"], exact: true, direction: down, maxSwipes: 5 } }
+    # One more: at the bottom edge the row sits behind the tab bar strip.
+    - { tool: scroll, args: { direction: down } }
+    - { tool: tap_text, args: { text: ["Larger text", "Chữ lớn hơn"], exact: true } }
   status: draft
 
 - to: matching/intro
@@ -29,3 +32,18 @@
     # button around the text), so press the middle of the matched element's box instead.
     - { tool: tap_within, args: { text: [ "Measure again", "Đo lại", "Measure", "Đo ngay" ], exact: true, fx: 0.5, fy: 0.5 } }
   status: verified
+
+- to: main/safety
+  intent: "Open Listening safely"
+  steps:
+    - { tool: scroll_to_text, args: { text: ["Listening safely", "An toàn khi nghe"], direction: down, maxSwipes: 4 } }
+    # Found at the bottom edge it sits behind the tab bar's wave strip, and the tap opens Journal: one more swipe.
+    - { tool: scroll, args: { direction: down } }
+    - { tool: tap_text, args: { text: ["Listening safely", "An toàn khi nghe"], exact: true } }
+  status: draft
+
+- to: paywall/main
+  intent: "Open Premium from the Free plan card"
+  steps:
+    - { tool: tap_text, args: { text: ["See what Premium adds", "Xem Premium có gì thêm"], exact: true } }
+  status: draft

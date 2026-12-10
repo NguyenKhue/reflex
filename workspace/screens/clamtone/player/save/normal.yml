@@ -1,0 +1,5 @@
+- to: player/main
+  intent: "Save the mix under its suggested name"
+  steps:
+    - { tool: tap_text, args: { text: ["Save mix", "Lưu bản phối"], exact: true } }
+  status: draft

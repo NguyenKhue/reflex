@@ -1,1 +1,7 @@
-[]
+- to: main/you
+  intent: "Close the Larger text picker without choosing"
+  steps:
+    - { tool: tap_text, args: { text: ["Close", "Đóng"], exact: true } }
+    # The You tab is recognised by its "Listening safely" row, above the accessibility section.
+    - { tool: scroll_to_text, args: { text: ["Listening safely", "An toàn khi nghe"], exact: true, direction: up, maxSwipes: 5 } }
+  status: draft
