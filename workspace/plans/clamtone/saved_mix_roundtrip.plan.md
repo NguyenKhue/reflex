@@ -38,7 +38,7 @@ flow:
         args: { text: "Dismiss", exact: true, timeout: 6000 }
         when: { value: "{leftover}", match: "Reflex test" }
       - tool: swipe_within
-        args: { text: "Reflex test", exact: true, fx1: 0.95, fy1: 0.5, fx2: 0.0, fy2: 0.5, durationMs: 500, index: -1 }
+        args: { text: "Reflex test", exact: true, fx1: 0.95, fy1: 0.5, fx2: 0.0, fy2: 0.5, durationMs: 500, within: saved_mix }
         when: { value: "{leftover}", match: "Reflex test" }
       - tool: tap_if_present_text
         args: { text: "@string/listen_delete_mix_confirm", exact: true, timeout: 3000 }
@@ -96,14 +96,14 @@ flow:
       - { tool: tap_if_present_text, args: { text: "Dismiss", exact: true, timeout: 6000 } }
       # The row plays the mix it names and opens the player. (Listen's hero may carry the same name
       # once the mix has played: the row is the lower one.)
-      - { tool: tap_text, args: { text: ["1 layer", "1 lớp"], exact: true, index: -1 } }
+      - { tool: tap_text, args: { text: ["1 layer", "1 lớp"], exact: true, within: saved_mix } }
       # The validator can still land between the wait and the tap and swallow it: close it and tap again
       # while the row is still on screen.
       - { tool: tap_if_present_text, args: { text: "Dismiss", exact: true, timeout: 2500 } }
       # Still on Listen means the row is still listed (the hero above may show "1 layer" as well).
       - { tool: capture_texts, args: { pattern: "^(LIBRARY|THƯ VIỆN|YOUR MIXES|Your mixes|BẢN PHỐI CỦA BẠN)$", required: false }, saveAs: still }
       - tool: tap_text
-        args: { text: ["1 layer", "1 lớp"], exact: true, index: -1 }
+        args: { text: ["1 layer", "1 lớp"], exact: true, within: saved_mix }
         when: { value: "{still}", match: "MIXES|mixes|PHỐI|LIBRARY|THƯ VIỆN" }
       - { tool: tap_if_present_text, args: { text: ["Play anyway", "Vẫn phát"], exact: true, timeout: 3000 } }
     checks:
@@ -127,7 +127,7 @@ flow:
       # the row a moment later and swallows the drag. Wait for it and dismiss it (Dismiss only closes the
       # validator; it is not a tap on the ad). The wait also lets the scroll's fling stop.
       - { tool: tap_if_present_text, args: { text: "Dismiss", exact: true, timeout: 6000 } }
-      - { tool: swipe_within, args: { text: "Reflex test", exact: true, fx1: 0.95, fy1: 0.5, fx2: 0.0, fy2: 0.5, durationMs: 500, index: -1 } }
+      - { tool: swipe_within, args: { text: "Reflex test", exact: true, fx1: 0.95, fy1: 0.5, fx2: 0.0, fy2: 0.5, durationMs: 500, within: saved_mix } }
       - { tool: tap_if_present_text, args: { text: "@string/listen_delete_mix_confirm", exact: true, timeout: 3000 } }
       - { tool: tap_if_present_text, args: { text: "Dismiss", exact: true, timeout: 2500 } }
       # One more drag when the first was not taken: the row is still listed.
@@ -136,7 +136,7 @@ flow:
         args: { text: "Dismiss", exact: true, timeout: 2000 }
         when: { value: "{left}", match: "Reflex test" }
       - tool: swipe_within
-        args: { text: "Reflex test", exact: true, fx1: 0.95, fy1: 0.5, fx2: 0.0, fy2: 0.5, durationMs: 500, index: -1 }
+        args: { text: "Reflex test", exact: true, fx1: 0.95, fy1: 0.5, fx2: 0.0, fy2: 0.5, durationMs: 500, within: saved_mix }
         when: { value: "{left}", match: "Reflex test" }
       - tool: tap_text
         args: { text: "@string/listen_delete_mix_confirm", exact: true, timeout: 5000 }

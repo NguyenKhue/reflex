@@ -21,9 +21,9 @@ const LOG_POLL_MS = 1000;
 const DEVICE_TOOL_SPECS = [
   { name: 'meta', args: {}, desc: 'backend, platform, device serial and current app package' },
   { name: 'launch_app', args: { package: 'app package (defaults to the session app)', activity: 'optional activity', relaunch: true, extras: 'Android-only launch extras { key: value }' }, desc: 'open or relaunch the app under test' },
-  { name: 'tap_text', args: { text: 'visible text', exact: false, timeout: 5000, index: 0, settle: true, raw: false }, desc: 'wait for a text and tap the matching element; index picks among several matches (-1 = the last, lowest on screen); raw: true looks in the full, uncollapsed tree, for a node the default tree hides' },
-  { name: 'tap_within', args: { text: 'visible text or label of the container', exact: false, fx: 'fraction 0..1 across the container', fy: 'fraction 0..1 down the container', timeout: 5000, settle: true }, desc: 'tap a point inside an element by fraction of its box, for canvases and web views that expose no text of their own (a seat map)' },
-  { name: 'swipe_within', args: { text: 'visible text or label of the container', exact: false, fx1: 0.5, fy1: 0.75, fx2: 0.5, fy2: 0.25, durationMs: 0, index: 0, timeout: 5000 }, desc: 'drag from one point to another, both given as fractions of the container box: scrolls lists that ignore the scroll command (a swipe up scrolls down); durationMs > 0 drags slowly; index picks among several matches (-1 = the last, lowest on screen)' },
+  { name: 'tap_text', args: { text: 'visible text', exact: false, timeout: 5000, index: 0, within: 'test id (optional)', settle: true, raw: false }, desc: 'wait for a text and tap the matching element; within keeps only matches inside an element with that test id (the same name on a card and on a list row); index picks among several matches (-1 = the last, lowest on screen); raw: true looks in the full, uncollapsed tree, for a node the default tree hides' },
+  { name: 'tap_within', args: { text: 'visible text or label of the container', exact: false, fx: 'fraction 0..1 across the container', fy: 'fraction 0..1 down the container', within: 'test id (optional)', timeout: 5000, settle: true }, desc: 'tap a point inside an element by fraction of its box, for canvases and web views that expose no text of their own (a seat map)' },
+  { name: 'swipe_within', args: { text: 'visible text or label of the container', exact: false, fx1: 0.5, fy1: 0.75, fx2: 0.5, fy2: 0.25, durationMs: 0, index: 0, within: 'test id (optional)', timeout: 5000 }, desc: 'drag from one point to another, both given as fractions of the container box: scrolls lists that ignore the scroll command (a swipe up scrolls down); durationMs > 0 drags slowly; within keeps only matches inside an element with that test id; index picks among several matches (-1 = the last, lowest on screen)' },
   { name: 'tap_if_present_text', args: { text: 'visible text', exact: false, timeout: 1500, settle: true }, desc: 'tap an optional element; never fails the step' },
   { name: 'fill', args: { label: 'field label/placeholder, or a list of them for a rotating placeholder (optional)', index: 0, text: 'value to type', timeout: 5000, verify: true, charDelayMs: 0, bulk: false }, desc: 'type into an editable field (bulk: true = clear with one adb call and type the whole value with one, Android ASCII only; with verify it falls back to key-by-key when the app scrambled it), read it back and retype slowly if the app scrambled it (charDelayMs: pause after every key, for fields that search on each key); the value is never echoed back' },
   { name: 'fill_otp_from_api', args: { phone: 'login phone', waitText: 'text that marks the OTP screen (optional)', unlessText: 'text meaning OTP was skipped (optional)', timeout: 20000, index: 0, label: 'field label/placeholder (optional; needed on iOS Compose, where only the placeholder is in the tree)', attempts: 5, intervalMs: 2000 }, desc: 'fetch the login OTP from the UAT OTP API and type it into the OTP field; the code is never echoed back' },
@@ -69,6 +69,28 @@ const MASKED = /^[•●*·]+$/;
 /** A formatted value ("034 876 8190", "0348-768-190") compares equal to what was typed. */
 const normalizeTyped = (value) => String(value || '').replace(/[\s.\-]/g, '');
 
+/** A test id as the snapshot spells it: Compose's bare tag, or an Android view id `<package>:id/<tag>`. */
+const isTestId = (identifier, id) => identifier === id || String(identifier).endsWith(`:id/${id}`);
+
+/**
+ * The matches whose centre lies inside an element carrying test id `within` (the element itself
+ * included): a name shown both on a card and on a list row picks the row by the row's tag, which
+ * survives a layout change where an `index` would not.
+ */
+function scopeTo(snapshot, nodes, within) {
+  if (!within) return nodes;
+  const boxes = ((snapshot && snapshot.nodes) || [])
+    .filter((node) => node.identifier && isTestId(node.identifier, String(within)) && node.rect)
+    .map((node) => node.rect);
+  const inside = (rect, x, y) => x >= rect.x && x <= rect.x + (rect.width || 0) && y >= rect.y && y <= rect.y + (rect.height || 0);
+  return nodes.filter((node) => {
+    if (!node.rect) return false;
+    const x = node.rect.x + (node.rect.width || 0) / 2;
+    const y = node.rect.y + (node.rect.height || 0) / 2;
+    return boxes.some((rect) => inside(rect, x, y));
+  });
+}
+
 function createDeviceSession({ backend, jev = null, reportDir, appDefaults = {}, pollMs = 250, otpProvider = null }) {
   if (!backend) throw new Error('createDeviceSession requires a device backend');
   const root = reportDir || process.cwd();
@@ -85,13 +107,13 @@ function createDeviceSession({ backend, jev = null, reportDir, appDefaults = {},
    * Snapshot until `findNodes` matches, or the timeout expires. `text` may list alternatives (a
    * placeholder that rotates between phrases): the first one on screen wins.
    */
-  async function waitFor({ text, exact = false, editable, timeout = 0, raw = false }) {
+  async function waitFor({ text, exact = false, editable, timeout = 0, raw = false, within }) {
     const deadline = Date.now() + Math.max(0, Number(timeout) || 0);
     const texts = Array.isArray(text) ? text : [text];
     for (;;) {
       const snapshot = raw ? await backend.snapshot({ raw: true }) : await backend.snapshot();
       for (const each of texts) {
-        const nodes = findNodes(snapshot, { text: each, exact, editable });
+        const nodes = scopeTo(snapshot, findNodes(snapshot, { text: each, exact, editable }), within);
         if (nodes.length) return { nodes, snapshot };
       }
       if (Date.now() >= deadline) return { nodes: [], snapshot };
@@ -185,10 +207,10 @@ function createDeviceSession({ backend, jev = null, reportDir, appDefaults = {},
     return true;
   }
 
-  async function pressFresh({ text, exact, timeout, index, settle, raw = false }) {
+  async function pressFresh({ text, exact, timeout, index, settle, raw = false, within }) {
     let swipes = 0;
     for (let tries = 0; ; tries += 1) {
-      const { nodes, snapshot } = await waitFor({ text, exact, timeout, raw });
+      const { nodes, snapshot } = await waitFor({ text, exact, timeout, raw, within });
       // A negative index counts from the end: -1 is the last match, the lowest on screen.
       const i = Number(index) || 0;
       const node = i < 0 ? nodes[nodes.length + i] : nodes[i];
@@ -223,17 +245,17 @@ function createDeviceSession({ backend, jev = null, reportDir, appDefaults = {},
       });
     },
 
-    async tap_text({ text, exact = false, timeout = 5000, index = 0, settle = true, raw = false } = {}) {
-      const { node, error } = await pressFresh({ text, exact, timeout, index, settle, raw });
-      if (!node) return { ok: false, found: false, error: `no element with text "${text}"` };
+    async tap_text({ text, exact = false, timeout = 5000, index = 0, settle = true, raw = false, within } = {}) {
+      const { node, error } = await pressFresh({ text, exact, timeout, index, settle, raw, within });
+      if (!node) return { ok: false, found: false, error: `no element with text "${text}"${within ? ` inside "${within}"` : ''}` };
       if (error) return { ok: false, error };
       return { ok: true, found: true, label: node.text };
     },
 
-    async tap_within({ text, exact = false, fx, fy, timeout = 5000, settle = true } = {}) {
+    async tap_within({ text, exact = false, fx, fy, timeout = 5000, settle = true, within } = {}) {
       const inside = (value) => Number.isFinite(Number(value)) && Number(value) >= 0 && Number(value) <= 1;
       if (!inside(fx) || !inside(fy)) return { ok: false, error: 'tap_within needs fx and fy between 0 and 1' };
-      const { nodes } = await waitFor({ text, exact, timeout });
+      const { nodes } = await waitFor({ text, exact, timeout, within });
       const rect = nodes[0] && nodes[0].rect;
       if (!rect || !Number.isFinite(rect.width) || !Number.isFinite(rect.height)) {
         return { ok: false, found: false, error: `no element with text "${text}" and a box to tap in` };
@@ -244,11 +266,11 @@ function createDeviceSession({ backend, jev = null, reportDir, appDefaults = {},
       });
     },
 
-    async swipe_within({ text, exact = false, fx1, fy1, fx2, fy2, durationMs, index = 0, timeout = 5000 } = {}) {
+    async swipe_within({ text, exact = false, fx1, fy1, fx2, fy2, durationMs, index = 0, timeout = 5000, within } = {}) {
       const inside = (value) => Number.isFinite(Number(value)) && Number(value) >= 0 && Number(value) <= 1;
       if (![fx1, fy1, fx2, fy2].every(inside)) return { ok: false, error: 'swipe_within needs fx1, fy1, fx2, fy2 between 0 and 1' };
       if (!backend.swipe) return { ok: false, error: 'this backend cannot swipe' };
-      const { nodes } = await waitFor({ text, exact, timeout });
+      const { nodes } = await waitFor({ text, exact, timeout, within });
       // The same text can label two things on one screen (a title and a list row): index picks one.
       const i = Number(index) || 0;
       const node = i < 0 ? nodes[nodes.length + i] : nodes[i];
