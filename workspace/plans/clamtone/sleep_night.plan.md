@@ -13,10 +13,10 @@ flow:
   - at: main/nights
     to: main/night
     checks:
-      - { tool: assert_text, args: { text: ["Read · 1 minute", "Đọc · 1 phút"], exact: true } }
+      - { tool: assert_text, args: { text: "@string/night_read", exact: true } }
   - { at: main/night, to: main/nights }
 verify:
-  - { tool: assert_text, args: { text: ["YOUR PROGRESS", "TIẾN ĐỘ CỦA BẠN"], exact: true, timeout: 5000 } }
+  - { tool: assert_text, args: { text: "@string/sleep_progress_label", exact: true, timeout: 5000 } }
 ---
 
 # ClamTone — one night of the sleep programme

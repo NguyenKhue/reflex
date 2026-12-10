@@ -13,7 +13,7 @@ flow:
   - at: main/you
     to: main/text_size
     checks:
-      - { tool: assert_text, args: { text: ["Follow the system", "Theo hệ thống"], exact: true } }
+      - { tool: assert_text, args: { text: "@string/settings_text_system", exact: true } }
       - { tool: assert_text, args: { text: "130%", exact: true } }
   - { at: main/text_size, to: main/you }
 verify:

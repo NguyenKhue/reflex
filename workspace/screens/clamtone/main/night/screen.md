@@ -2,8 +2,7 @@
 id: main/night
 identify:
   anyText:
-    - Three short parts, about eight minutes.
-    - Ba phần ngắn, khoảng tám phút.
+    - "@string/night_subtitle"
 inputs: []
 ---
 One night of the sleep programme (SP-02): Read / Do / Set parts and Finish night N.

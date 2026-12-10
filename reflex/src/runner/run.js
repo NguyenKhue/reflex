@@ -25,6 +25,7 @@ const { resolveApp, appKey } = require('./app');
 const { executeChecklistRecipe, reportArgs } = require('./recipe');
 const { runLegs } = require('./flow');
 const { loadStore } = require('../screens/store');
+const { recordSeen, readSeen } = require('../screens/seen');
 const { createLearner, secretsOf, redactText } = require('../screens/learn');
 const { flush } = require('../screens/writer');
 const { writeStatus, stableHash } = require('./status');
@@ -65,6 +66,9 @@ function defaultDeps(deps = {}) {
       otpProvider: opts.otpProvider || (process.env.REFLEX_OTP_URL ? require('../core/builtins').createDefaultRegistry().create('otp', 'http') : null),
     })),
     print: deps.print || ((line) => process.stdout.write(`${line}\n`)),
+    // Android settings a run must leave as it found them (deviceSettings.js): the real adb one for
+    // an agent-device session (chosen in execute), a fake when a test passes one.
+    deviceSettings: deps.deviceSettings || null,
   };
 }
 
@@ -320,11 +324,21 @@ async function execute({
   let backend = null;
   let keepSession = false;
   let jev = null;
+  let settingsBefore = null;
+  let settingsTool = null;
 
   try {
     if (!process.env.AGENT_DEVICE_DAEMON_IDLE_TIMEOUT_MS) process.env.AGENT_DEVICE_DAEMON_IDLE_TIMEOUT_MS = DAEMON_IDLE_MS;
     backend = deps.createBackend({ platform, serial, udid, session: runId, appId: target.package });
     summary.device = backend.meta();
+    settingsTool = deps.deviceSettings || (summary.device.backend === 'agent-device' ? require('../device/deviceSettings') : null);
+    if (platform === 'android' && summary.device.serial && settingsTool) {
+      try {
+        settingsBefore = settingsTool.readSettings(summary.device.serial);
+      } catch (error) {
+        log(`warning: device settings not read, so not restored after the run: ${error.message || error}`);
+      }
+    }
     jev = useJev ? deps.createJev() : null;
     const session = deps.createSession({ backend, jev, reportDir, appDefaults: { package: target.package, activity: target.activity } });
     // Checklist `screenshot` steps only touch the device in `all` mode; failure evidence uses `session`.
@@ -381,6 +395,8 @@ async function execute({
         threshold,
         budget,
         learner,
+        // `--no-learn` writes nothing, this ledger included.
+        onSeen: learn ? (screenId, snapshot) => recordSeen(workspace.root(), appKey(plan), screenId, snapshot, { redact }) : null,
         onEntry: (entry) => {
           const mark = entry.ok ? '✓' : '✗';
           const leg = plan.flow[entry.leg] || {};
@@ -542,6 +558,19 @@ async function execute({
     if (backend && !keepSession) {
       try { await backend.close(); } catch (_) { /* a dead session must not change the verdict */ }
     }
+    // After the session (it may still change one while it closes); a stuck session kept for the
+    // agent has its screen, not its settings, to keep.
+    if (settingsBefore) {
+      try {
+        const restored = settingsTool.restoreSettings(summary.device.serial, settingsBefore);
+        if (restored.length) {
+          summary.deviceSettingsRestored = restored;
+          log(`device settings restored: ${restored.map((item) => `${item.setting} ${item.from === null ? 'unset' : item.from} → ${item.to === null ? 'unset' : item.to}`).join(', ')}`);
+        }
+      } catch (error) {
+        log(`warning: device settings not restored: ${error.message || error}`);
+      }
+    }
     // The write happens once, here: after the last row, also when a row failed, was blocked or
     // stopped for the agent. A failure to write is a warning — never a change of the verdict.
     try {
@@ -609,7 +638,7 @@ async function runPlan({
     return invalid({ status: 'invalid', errors: [error.message], warnings: [] }, resolvedDeps);
   }
   const { store, error: storeError } = loadStoreFor(plan);
-  const verdict = validatePlan(plan, { store: store || null });
+  const verdict = validatePlan(plan, { store: store || null, seen: store ? readSeen(workspace.root(), appKey(plan)) : null });
   const errors = storeError ? [storeError, ...verdict.errors] : verdict.errors;
   for (const warning of verdict.warnings) log(`warning: ${warning}`);
   if (errors.length) {
@@ -674,7 +703,7 @@ async function resumeRun(runId, { planPath, deps = {}, actor = 'human' } = {}) {
     return invalid({ status: 'invalid', runId, errors: [error.message], warnings: [] }, resolvedDeps);
   }
   const { store, error: storeError } = loadStoreFor(plan);
-  const verdict = validatePlan(plan, { store: store || null });
+  const verdict = validatePlan(plan, { store: store || null, seen: store ? readSeen(workspace.root(), appKey(plan)) : null });
   const errors = storeError ? [storeError, ...verdict.errors] : verdict.errors;
   if (errors.length) return invalid({ status: 'invalid', runId, plan: plan.name, errors, warnings: verdict.warnings }, resolvedDeps);
   const k = resume.legIndex;

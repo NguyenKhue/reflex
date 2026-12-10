@@ -15,7 +15,7 @@ flow:
     to: main/help
     checks:
       - { tool: assert_text, args: { text: ["Help", "Trợ giúp"], exact: true } }
-      - { tool: assert_text, args: { text: ["A person answers, usually within two days.", "Một người thật sẽ trả lời, thường trong vòng hai ngày."], exact: true } }
+      - { tool: assert_text, args: { text: "@string/help_write_note", exact: true } }
   - { at: main/help, to: main/safety }
   - { at: main/safety, to: main/you }
 verify:

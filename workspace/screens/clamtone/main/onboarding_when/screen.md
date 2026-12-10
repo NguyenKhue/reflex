@@ -2,8 +2,7 @@
 id: main/onboarding_when
 identify:
   anyText:
-    - While falling asleep
-    - Khi đang thiếp đi
+    - "@string/onboarding_when_sleep"
 inputs: []
 ---
 ON-03: when it is worst. "Skip" moves on.

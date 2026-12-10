@@ -2,8 +2,7 @@
 id: main/report
 identify:
   anyText:
-    - Days logged
-    - Số ngày ghi
+    - "@string/report_days"
 inputs: []
 ---
 30-day report (JR-03): average, days logged, a chart, the most common factors, Export PDF / Share with doctor.

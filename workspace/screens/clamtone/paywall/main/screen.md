@@ -2,8 +2,7 @@
 id: paywall/main
 identify:
   anyText:
-    - Restore purchases
-    - Khôi phục giao dịch
+    - "@string/paywall_restore"
 inputs: []
 ---
 Premium paywall: plans, "Start the free trial", "Restore purchases". Never buy in a plan: leave with "Close".

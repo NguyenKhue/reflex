@@ -2,8 +2,7 @@
 id: main/listen
 identify:
   anyText:
-    - LIBRARY
-    - THƯ VIỆN
+    - "@string/listen_library"
 inputs: []
 ---
 Listen tab: now-playing card and the sound library. Bottom tabs: Listen, Sleep, Journal, You.

@@ -2,8 +2,7 @@
 id: main/onboarding_mix
 identify:
   anyText:
-    - Evening check-in
-    - Hỏi thăm buổi tối
+    - "@string/onboarding_reminder_journal"
 inputs: []
 ---
 ON-05: the suggested mix, with bedtime and evening reminders (both Off by default, so no permission

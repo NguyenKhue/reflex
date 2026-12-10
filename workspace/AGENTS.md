@@ -46,6 +46,13 @@ Screen id có dạng `<group>/<screen>`, `group` là `core` hoặc tên mini app
   ---
   ```
   Không dùng text hay đổi (placeholder xoay vòng, lời chào theo giờ, số dư, ngày giờ) làm `identify`.
+- **Chữ của app theo key: `"@string/<key>"`.** `reflex strings import <app> <thư mục app>` đọc mọi
+  `values*/strings.xml` (Android, Compose Multiplatform) vào `screens/<app>/_app/strings.yml` (commit; không sửa tay,
+  nhập lại khi copy của app đổi). Trong plan (`flow`, `teardown`, `verify`) và `identify`, viết `"@string/listen_library"`
+  thay cho `["LIBRARY", "THƯ VIỆN"]`: lúc tải nó thành danh sách chữ của mọi ngôn ngữ, ngôn ngữ mặc định trước; trong
+  một danh sách thì được trải vào. Key mà hai module định nghĩa khác nhau được giữ là `<module>:<key>`. Chuỗi có
+  placeholder (`%1$s`) bị từ chối: app không bao giờ hiện nó y như vậy. `normal.yml` / `exceptions.yml` giữ chữ thường
+  (learner viết lại các file này). `screen capture` tự viết `@string/…` cho chữ khớp đúng một key.
 - **`normal.yml`**: case **một bước** sang màn kế tiếp. Nhiều case cùng `to` được phép. Runner thử theo thứ tự
   `verified` → `learned` → `draft`.
   ```yaml
@@ -117,6 +124,10 @@ Thiếu cột data thì lấy lần lượt từ `{env:VAR}`, `.env` (`REFLEX_TE
    - Mini app mới thì thêm `screens/<app>/<miniapp>/_miniapp/context.md`.
    - Kiểm tra: `reflex screen identify --app <key> --serial <s>` phải ra đúng màn đang đứng.
 5. `reflex plan validate plans/<app>/<slug>.plan.md`, sửa tới khi ok.
+   Validate còn so `identify` với các màn thật mà run trên máy này từng tới (`.agentic/seen.json`): cảnh báo khi một
+   màn thật bị nhận thành màn khác hoặc hoà giữa hai màn (thêm `noneText` / `identify` cụ thể hơn), khi copy đổi làm
+   `identify` không còn khớp, và khi plan nhắm tới màn chưa run nào tới (màn không có trong app, hoặc `identify` chưa
+   được kiểm). Đọc kỹ các cảnh báo này trước khi chạy.
 6. `reflex run plans/<app>/<slug>.plan.md --serial <s> --screenshots fail --json` rồi đọc dòng
    `REFLEX_JSON`. Exit: `0` pass, `1` fail/blocked/error/invalid, `3` needs_agent.
    Cả thư mục: `reflex run plans/<app>/ --serial <s> [--match <chữ trong tên file>]` chạy mọi `*.plan.md`
@@ -173,6 +184,11 @@ Chặng `k` không vượt được. Session thiết bị vẫn giữ nguyên.
   chính là giá trị).
 - Không đổi dữ liệu test để "cho qua" (hết mệnh giá 100k thì không tự chọn 50k): đó là `blocked`.
 - So sánh số tiền, ngày, bộ đếm bằng `capture_*` + `assert_value` trong `checks`/`verify`, không giao cho Jev.
+- **Một nguồn đọc màn hình: snapshot của reflex.** Xem màn hình bằng `reflex snapshot` / `reflex screen identify`
+  (hoặc tool MCP cùng tên), không bằng `adb shell uiautomator dump`: hai cây khác nhau (uiautomator chỉ dump cửa sổ
+  đang focus và gộp node khác, nên có lúc thiếu dialog Compose mà reflex thấy), nên một `identify` hay một `tap_text`
+  viết theo dump có thể đúng trên dump mà sai lúc chạy. Reflex chỉ tự đọc qua uiautomator khi một cửa sổ hệ thống che
+  app; mẫu màn thật (`seen.json`) không bao giờ lấy từ lần đọc đó.
 - `goal`/`intent` viết tiếng Anh; text trên màn hình giữ nguyên tiếng Việt trong `args` / `identify` / `when`.
 - Back hệ thống có thể thoát app: runner ưu tiên nút back trong app ("‹", `btn_navigation_back`).
 - iOS: simulator (`--platform ios --udid <sim>`, `fresh` xoá data container của app) hoặc máy thật (không có

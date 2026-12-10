@@ -869,3 +869,29 @@ test('tap_text index -1 taps the last match', async () => {
   assert.equal((await session.tap_text({ text: 'twin', exact: true, timeout: 5 })).ok, true);
   assert.deepEqual(pressed, [900, 100]);
 });
+
+test('within keeps the matches inside an element with that test id: a card and a list row sharing a name', async () => {
+  const raw = fixtures.homeRaw();
+  // The now-playing card's title, then a "Your mixes" row whose own node carries the tag (Compose's
+  // testTagsAsResourceId), and a row whose tag sits on a container around the text (a view id).
+  raw.nodes.push({ ...raw.nodes[1], ref: 'e95', label: 'Rain', value: 'Rain', identifier: 'listen_hero', rect: { x: 0, y: 100, width: 1000, height: 120 } });
+  raw.nodes.push({ ...raw.nodes[1], ref: 'e96', label: 'Rain', value: 'Rain', identifier: 'saved_mix', rect: { x: 0, y: 700, width: 1000, height: 100 } });
+  raw.nodes.push({ ...raw.nodes[1], ref: 'e97', label: '', value: '', identifier: 'dev.app:id/saved_mix', rect: { x: 0, y: 900, width: 1000, height: 100 } });
+  raw.nodes.push({ ...raw.nodes[1], ref: 'e98', label: 'Wind', value: 'Wind', identifier: undefined, rect: { x: 20, y: 920, width: 300, height: 40 } });
+  const { backend, session } = sessionFor(raw);
+  const pressed = [];
+  backend.press = async (node) => { pressed.push(node.rect.y); return { ok: true }; };
+  const swiped = [];
+  backend.swipe = async (from) => { swiped.push(from.y); return { ok: true }; };
+
+  assert.equal((await session.tap_text({ text: 'Rain', exact: true, within: 'saved_mix', timeout: 5 })).ok, true);
+  assert.equal((await session.tap_text({ text: 'Rain', exact: true, within: 'listen_hero', timeout: 5 })).ok, true);
+  assert.equal((await session.tap_text({ text: 'Wind', exact: true, within: 'saved_mix', timeout: 5 })).ok, true);
+  assert.deepEqual(pressed, [700, 100, 920]);
+  const missing = await session.tap_text({ text: 'Wind', exact: true, within: 'listen_hero', timeout: 5 });
+  assert.equal(missing.found, false);
+  assert.match(missing.error, /inside "listen_hero"/);
+
+  await session.swipe_within({ text: 'Rain', exact: true, fx1: 1, fy1: 0.5, fx2: 0, fy2: 0.5, within: 'saved_mix', timeout: 5 });
+  assert.deepEqual(swiped, [750]);
+});

@@ -12,6 +12,7 @@ const workspace = require('../util/workspace');
 const { loadPlan, parseFrontMatter } = require('../plan/loader');
 const { validatePlan } = require('../plan/validate');
 const { loadStore } = require('../screens/store');
+const { readSeen } = require('../screens/seen');
 const { buildContext } = require('../context/build');
 const { appKey } = require('../runner/app');
 const { planSensitivity } = require('../supervisor/sensitivity');
@@ -94,7 +95,7 @@ function planValidate({ plan }) {
   if (!plan) throw new Error('plan validate requires a plan path');
   const loaded = loadPlan(resolvePath(plan), { root: workspace.root() });
   const { store, error: storeError } = loadStoreFor(loaded);
-  const verdict = validatePlan(loaded, { store: store || null });
+  const verdict = validatePlan(loaded, { store: store || null, seen: store ? readSeen(workspace.root(), appKey(loaded)) : null });
   const errors = storeError ? [storeError, ...verdict.errors] : verdict.errors;
   return {
     ok: errors.length === 0,

@@ -2,8 +2,7 @@
 id: player/timer
 identify:
   anyText:
-    - Fade before stopping
-    - Nhỏ dần trước khi dừng
+    - "@string/timer_fade_title"
 inputs: []
 ---
 Sleep timer sheet over the player: minute choices, custom, fade toggle, Done.

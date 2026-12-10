@@ -23,7 +23,7 @@ flow:
       - { tool: tap_text, args: { text: ["Close", "Đóng"], exact: true } }
   - { at: player/main, to: main/listen }
 verify:
-  - { tool: assert_text, args: { text: ["LIBRARY", "THƯ VIỆN"], exact: true, timeout: 5000 } }
+  - { tool: assert_text, args: { text: "@string/listen_library", exact: true, timeout: 5000 } }
 ---
 
 # ClamTone — the player and its sheets

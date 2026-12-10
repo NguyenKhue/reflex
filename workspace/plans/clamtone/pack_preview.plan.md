@@ -29,7 +29,7 @@ flow:
       # The preview stops by itself and hands the engine back: Listen must not show a session playing.
       - { tool: assert_absent, args: { text: ["Playing", "Đang phát"], exact: true, timeout: 3000 } }
 verify:
-  - { tool: assert_text, args: { text: ["LIBRARY", "THƯ VIỆN"], exact: true, timeout: 5000 } }
+  - { tool: assert_text, args: { text: "@string/listen_library", exact: true, timeout: 5000 } }
 ---
 
 # ClamTone — Rainforest pack preview (e769e03)
