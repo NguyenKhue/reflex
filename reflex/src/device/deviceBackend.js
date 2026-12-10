@@ -429,6 +429,27 @@ function createDeviceBackend({
     return same[0] || null;
   }
 
+  // The app agent-device opened in this session. Relaunching it again goes through adb instead:
+  // `am start -W` returns at the first frame (3.3 s for ClamTone on SM-M215F, 2026-12-10) where the
+  // client's relaunch took 5.6-6.9 s, and the session already knows the app. Any doubt falls back.
+  let openedApp = null;
+  const launchers = new Map();
+  function relaunchWithAdb(app) {
+    if (platform !== 'android') return false;
+    try {
+      if (!launchers.has(app)) {
+        const lines = String(adb(['shell', 'cmd', 'package', 'resolve-activity', '--brief', '-c', 'android.intent.category.LAUNCHER', app])).trim().split('\n');
+        const component = lines[lines.length - 1].trim();
+        if (!component.startsWith(`${app}/`)) return false;
+        launchers.set(app, component);
+      }
+      adb(['shell', 'am', 'force-stop', app]);
+      return /Status: ok/.test(String(adb(['shell', 'am', 'start', '-W', '-n', launchers.get(app)])));
+    } catch (_) {
+      return false;
+    }
+  }
+
   return {
     async open({ app = currentApp, activity, relaunch = true, extras } = {}) {
       if (!app) throw new Error('open requires an app package');
@@ -436,7 +457,10 @@ function createDeviceBackend({
       // `activity` is deliberately NOT forwarded: on Android 14 agent-device then leaves
       // the launcher in front (verified on a Pixel 5). The package's launcher intent is
       // what we want; the activity is only needed for `am start` with extras below.
-      await client_.apps.open({ ...selection(), app, relaunch, timeoutMs: APP_OPEN_TIMEOUT_MS });
+      if (!(relaunch && !extras && openedApp === app && relaunchWithAdb(app))) {
+        await client_.apps.open({ ...selection(), app, relaunch, timeoutMs: APP_OPEN_TIMEOUT_MS });
+        openedApp = app;
+      }
       currentApp = app;
       if (extras && typeof extras === 'object' && Object.keys(extras).length) {
         if (platform !== 'android') throw new Error('launch extras are Android-only');

@@ -456,3 +456,26 @@ test('settles that never come are skipped after two, and tried again every eight
   await backend.press({ x: 1, y: 2 }, { settle: false });
   assert.equal(client.calls.press.at(-1).settle, false, 'an explicit no-settle press stays one');
 });
+
+test('relaunching the app the session already opened goes through adb, and falls back when adb cannot', async () => {
+  const client = fakeClient();
+  const adbCalls = [];
+  let startOk = true;
+  const execFile = (_bin, argv) => {
+    adbCalls.push(argv.slice(2).join(' '));
+    if (argv.includes('resolve-activity')) return `priority=0\n${APP}/.MainActivity\n`;
+    if (argv.includes('start')) return startOk ? 'Starting: Intent\nStatus: ok\n' : 'Error: Activity not started\n';
+    return '';
+  };
+  const backend = androidBackend(client, { execFile });
+  await backend.open({ app: APP });
+  assert.equal(client.calls.open.length, 1, 'the first open is the client\'s: it opens the session');
+  await backend.open({ app: APP });
+  assert.equal(client.calls.open.length, 1, 'the relaunch did not go through the client');
+  assert.deepEqual(adbCalls.slice(-2), [`shell am force-stop ${APP}`, `shell am start -W -n ${APP}/.MainActivity`]);
+  await backend.open({ app: APP, relaunch: false });
+  assert.equal(client.calls.open.length, 2, 'bringing the app forward without a relaunch stays the client\'s');
+  startOk = false;
+  await backend.open({ app: APP });
+  assert.equal(client.calls.open.length, 3, 'a failed adb start falls back to the client');
+});
