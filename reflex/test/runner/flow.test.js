@@ -840,3 +840,19 @@ test('an arrival read through the uiautomator fallback is not a sample of the sc
   assert.equal(result.status, 'pass');
   assert.deepEqual(seen, []);
 });
+
+test('the screen a case landed on is not read twice: the next turn reuses the wait\'s snapshot', async () => {
+  const { run, backend } = setup({
+    inputs: ['phone'],
+    data: { phone: PHONE },
+    screens: { home: { normal: [CASE_HOME_LOGIN] }, login_phone: { normal: [CASE_LOGIN_METHOD] } },
+  });
+  const reads = [];
+  const snapshot = backend.snapshot.bind(backend);
+  backend.snapshot = async (...args) => { const snap = await snapshot(...args); reads.push(backend.screen); return snap; };
+  const result = await run([{ at: 'core/home', to: 'core/login_method' }]);
+  assert.equal(result.status, 'pass');
+  // Without the hand-over each landed screen was read once more by the next turn (9 reads, the
+  // arrival on login_method twice); the case's own tools still read what they wait for.
+  assert.deepEqual(reads, ['home', 'home', 'login_phone', 'login_phone', 'login_phone', 'login_phone', 'login_method']);
+});

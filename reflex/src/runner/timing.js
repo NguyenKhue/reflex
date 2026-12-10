@@ -13,7 +13,11 @@ function timeBackend(backend) {
     const original = backend[name];
     if (typeof original !== 'function') continue;
     backend[name] = async function timed(...args) {
-      const key = name === 'snapshot' && args[0] && args[0].raw ? 'snapshot(raw)' : name;
+      let key = name === 'snapshot' && args[0] && args[0].raw ? 'snapshot(raw)' : name;
+      if (process.env.REFLEX_PROFILE_CALLERS && name === 'snapshot') {
+        const frame = String(new Error().stack).split('\n').slice(2).find((line) => !line.includes('timing.js')) || '';
+        key += ` ← ${(/at (?:async )?([\w.<>]+)/.exec(frame) || [])[1] || '?'} ${(/(\w+\.js:\d+)/.exec(frame) || [])[1] || ''}`;
+      }
       const startedAt = Date.now();
       try {
         return await original.apply(this, args);

@@ -26,6 +26,8 @@ const { screenSignature } = require('../device/screenState');
 
 const DEFAULTS = { legTimeoutMs: 60000, maxJevCallsPerLeg: 6, caseWaitMs: 10000, stepTimeoutMs: 120000, unknownGraceMs: 3000 };
 const POLL_MS = 250;
+/** How old the screen read at the end of a case may be and still serve as the next turn's read. */
+const CARRY_MS = 1500;
 const WAIT_MS = 800;
 /** In-app back button, first one that exists; the system back button is the fallback. */
 const BACK_TEXTS = ['‹', 'btn_navigation_back'];
@@ -144,6 +146,8 @@ async function runLeg(ctx, leg, legIndex, io) {
   // After a `retry` the error text is usually still on screen: the rule sits out ONE turn so the
   // case (the actual retry) runs instead of the rule matching its own leftover message again.
   let retryResting = null;
+  /** The screen the last case's wait landed on, handed to the next turn (see CARRY_MS). */
+  let carried = null;
   // Cases already tried on this screen are tried again after a retry rule fired.
   let lastError = null;
   let pendingRule = null;
@@ -260,7 +264,7 @@ async function runLeg(ctx, leg, legIndex, io) {
         if (rule.do.retry) return { id: null, exceptions, finish: null, retried: true };
         continue;
       }
-      if (id && id !== from) return { id, exceptions, finish: null };
+      if (id && id !== from) return { id, exceptions, finish: null, snapshot, takenAt: Date.now() };
       await sleep(Math.min(POLL_MS, Math.max(1, end - Date.now())));
     }
   };
@@ -272,7 +276,10 @@ async function runLeg(ctx, leg, legIndex, io) {
     }
 
     // ── 1. snapshot + identify ──
-    const snap = await snapshotOf(ctx);
+    // The wait after a case already read the screen it landed on, an instant ago: reading it again
+    // costs a snapshot per hop and shows the same screen (one stale by more than CARRY_MS is not reused).
+    const snap = carried && Date.now() - carried.takenAt <= CARRY_MS ? carried.snapshot : await snapshotOf(ctx);
+    carried = null;
     const index = screenIndex(snap);
     const { id: current, ambiguous } = identifyScreen(snap, ctx.store, candidates);
     if (ambiguous.length) {
@@ -371,6 +378,7 @@ async function runLeg(ctx, leg, legIndex, io) {
           return finish(waited.finish.status, waited.finish.reason);
         }
         if (waited.id) {
+          carried = { snapshot: waited.snapshot, takenAt: waited.takenAt };
           flushBlame();
           ctx.learner?.caseOutcome?.(item, true);
           visited.push(current);
