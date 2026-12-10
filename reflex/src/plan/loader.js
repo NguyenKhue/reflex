@@ -168,20 +168,24 @@ function normalizeStart(start, file) {
  * created (a saved mix, a test account's draft), so a failed run does not leave state behind that
  * makes the next run misidentify a screen. A bare list of legs, or `{ launch, flow }`. `launch`
  * defaults to `relaunch`: the row may have stopped anywhere, and a cleanup that starts from a known
- * screen is the one that works.
+ * screen is the one that works. `when: not_pass` runs it only after a row that did not pass: for a
+ * plan whose own flow already undoes what it made (and checks it), a passing row leaves nothing.
  */
+const TEARDOWN_WHEN = ['always', 'not_pass'];
 function normalizeTeardown(teardown, file) {
   if (teardown === undefined || teardown === null) return null;
   const raw = Array.isArray(teardown) ? { flow: teardown } : teardown;
   if (typeof raw !== 'object') throw new Error(`${file}: "teardown" must be a list of legs or { launch, flow }`);
-  const unknown = Object.keys(raw).filter((key) => key !== 'launch' && key !== 'flow');
-  if (unknown.length) throw new Error(`${file}: "teardown" only takes "launch" and "flow" (got ${unknown.join(', ')})`);
+  const unknown = Object.keys(raw).filter((key) => !['launch', 'flow', 'when'].includes(key));
+  if (unknown.length) throw new Error(`${file}: "teardown" only takes "launch", "flow" and "when" (got ${unknown.join(', ')})`);
+  const when = raw.when === undefined || raw.when === null ? 'always' : raw.when;
+  if (!TEARDOWN_WHEN.includes(when)) throw new Error(`${file}: "teardown.when" must be one of ${TEARDOWN_WHEN.join(' / ')} (got "${raw.when}")`);
   if (!Array.isArray(raw.flow) || !raw.flow.length) throw new Error(`${file}: "teardown.flow" must be a non-empty list of legs ("at" → "to")`);
   const launch = raw.launch === undefined || raw.launch === null ? 'relaunch' : raw.launch;
   if (!LAUNCH_MODES.includes(launch)) {
     throw new Error(`${file}: "teardown.launch" must be one of ${LAUNCH_MODES.join(' / ')} (got "${raw.launch}")`);
   }
-  return { launch, flow: raw.flow.map((leg, index) => normalizeLeg(leg, file, index, 'teardown')) };
+  return { launch, when, flow: raw.flow.map((leg, index) => normalizeLeg(leg, file, index, 'teardown')) };
 }
 
 function normalizeStatus(status, file) {

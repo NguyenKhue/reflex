@@ -95,6 +95,7 @@ verify:
   - { tool: assert_text, args: { text: "Network & Internet", exact: true, timeout: 5000 } }
 teardown:                        # tuỳ chọn: dọn những gì plan tạo ra, chạy sau MỖI row dù pass hay fail
   launch: relaunch               # mặc định relaunch (row có thể dừng ở bất kỳ đâu) | attach | fresh
+  when: always                   # mặc định always | not_pass: chỉ sau row không pass
   flow:
     - { at: core/home, to: core/home }
 ---
@@ -107,7 +108,8 @@ riêng của plan, chạy thay `normal.yml`, không được học). `at` của 
 sau verdict và sau ảnh lỗi của từng row, **không đổi verdict**: teardown fail chỉ là cảnh báo trong report. Row
 dừng `needs_agent` thì teardown đợi, và chạy khi `resume` xong (trong suite thì không ai resume, nên teardown chạy luôn). Chặng teardown nhập thông tin đăng nhập thì cả plan
 bị coi là nhạy cảm (agent không được chạy).
-Thiếu cột data thì lấy lần lượt từ `{env:VAR}`, `.env` (`REFLEX_TEST_PHONE/PASSWORD/PIN`), rồi `defaults.account` của manifest (chỉ giá trị không nhạy cảm).
+Thiếu cột data thì lấy lần lượt từ `{env:VAR}`, `.env` (`REFLEX_TEST_PHONE/PASSWORD/PIN`), rồi `defaults.account` của manifest (chỉ giá trị không nhạy cảm). `when: not_pass` chỉ chạy teardown sau row không pass: dùng khi flow của plan đã tự dọn và kiểm tra việc
+đó ở chặng cuối (plan mix đã lưu xoá mix rồi `assert_absent`), để row pass khỏi tốn thêm một lượt dọn.
 
 ## Quy trình khi nhận yêu cầu test
 

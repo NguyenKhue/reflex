@@ -459,7 +459,8 @@ async function execute({
       // and not for a row that stopped for the agent — the stuck screen IS the resume, and the
       // resumed run ends with the teardown. A suite is the exception: it closes the stuck session and
       // moves on, so nothing will resume this row and its leftovers would meet the next plan.
-      if (plan.teardown && (rowStatus !== 'needs_agent' || !keepStuckSession)) {
+      const tearDown = plan.teardown && (plan.teardown.when !== 'not_pass' || rowStatus !== 'pass');
+      if (tearDown && (rowStatus !== 'needs_agent' || !keepStuckSession)) {
         const torn = await runTeardown({ plan, ctx, backend, target, offset: entries.length });
         entries = entries.concat(torn.entries);
         if (!torn.ok) {

@@ -155,6 +155,9 @@ verify:
 # start with a mix in "Your mixes" (and the hero named after it). Delete it when it is there; do nothing when not.
 teardown:
   launch: relaunch
+  # A passing row deleted the mix in its last leg and checked it is gone: only a row that stopped
+  # earlier leaves "Reflex test" behind.
+  when: not_pass
   flow:
     - *clean_leftover_mix
 ---
