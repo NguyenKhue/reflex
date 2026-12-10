@@ -2,20 +2,14 @@
 id: player/main
 identify:
   anyText:
-    - NOW PLAYING
-    - ĐANG PHÁT
+    - "@string/player_now_playing"
   noneText:
     # Listen's status line "Playing" / "Đang phát" folds to the same words as NOW PLAYING.
-    - LIBRARY
-    - THƯ VIỆN
-    - Fade before stopping
-    - Nhỏ dần trước khi dừng
-    - YOU ARE SAVING
-    - BẠN ĐANG LƯU
-    - Add a sound
-    - Thêm âm thanh
-    - Add a fourth layer with Premium
-    - Thêm lớp thứ tư với Premium
+    - "@string/listen_library"
+    - "@string/timer_fade_title"
+    - "@string/save_summary"
+    - "@string/mix_add_sound"
+    - "@string/mix_fourth_title"
     - No headphones found
     - Không thấy tai nghe
 inputs: []

@@ -763,3 +763,80 @@ test('(3c) a second popup of the same kind right after the first is handled agai
   assert.equal(backend.screen, 'login_phone');
   assert.equal(backend.log.filter((item) => item.kind === 'press' && item.label === 'Để sau').length, 2);
 });
+
+// ── a leg's own steps get one more go once an exception that swallowed them is handled ──
+
+const UPDATE_SHEET = { id: 'update_sheet', when: { allText: ['Ứng dụng có bản mới'] }, do: { tap: 'Bỏ qua' } };
+
+/** The leg's own tap lands on a sheet that slid over Home; the rule closes it. */
+function swallowedStepsSetup({ sticky = false } = {}) {
+  const moves = { ...MOVES, home: { 'Đăng nhập': 'home_popup' }, home_popup: { 'Bỏ qua': 'home' } };
+  const base = setup({ moves, screens: { home: { normal: [], exceptions: [UPDATE_SHEET] } }, jev: null });
+  const press = base.backend.press.bind(base.backend);
+  base.backend.press = async (node) => {
+    const result = await press(node);
+    if (node.text === 'Bỏ qua' && !sticky) moves.home = { 'Đăng nhập': 'login_phone' };
+    return result;
+  };
+  return base;
+}
+const OWN_STEPS_LEG = { at: 'core/home', to: 'core/login_phone', steps: [tap('Đăng nhập')] };
+
+test('(L1 → L0) leg steps swallowed by an overlay run again once the rule closed it, instead of going to L3', async () => {
+  const { run, backend } = swallowedStepsSetup();
+  const result = await run([OWN_STEPS_LEG]);
+
+  assert.equal(result.status, 'pass', JSON.stringify(LEVELS(result)));
+  assert.equal(backend.screen, 'login_phone');
+  assert.deepEqual(LEVELS(result), [
+    [0, 'L1', 'update_sheet', true],
+    [0, 'L0', 'leg steps (again, after an exception)', true],
+    [0, 'L0', 'arrived', true],
+  ]);
+});
+
+test('(L1 → L0) leg steps get one more go, not more: an overlay that keeps coming back still ends the leg', async () => {
+  const { run, backend } = swallowedStepsSetup({ sticky: true });
+  const result = await run([OWN_STEPS_LEG]);
+
+  assert.equal(result.status, 'needs_agent');
+  assert.equal(result.reason, 'no_jev');
+  assert.equal(backend.log.filter((item) => item.kind === 'press' && item.label === 'Đăng nhập').length, 2);
+});
+
+test('(L1 → L0) an at == to leg never runs its steps twice', async () => {
+  const moves = { ...MOVES, home: { 'Đăng nhập': 'home_popup' }, home_popup: { 'Bỏ qua': 'home' } };
+  const { run, backend } = setup({ moves, screens: { home: { normal: [], exceptions: [UPDATE_SHEET] } }, jev: null });
+  const result = await run([{ at: 'core/home', to: 'core/home', steps: [tap('Đăng nhập')] }]);
+
+  assert.equal(result.status, 'pass');
+  assert.equal(backend.log.filter((item) => item.kind === 'press' && item.label === 'Đăng nhập').length, 1);
+});
+
+test('an arrival hands the screen and its snapshot to onSeen, the samples plan validate checks', async () => {
+  const { run, ctx } = setup({
+    inputs: ['phone'],
+    data: { phone: PHONE },
+    screens: { home: { normal: [CASE_HOME_LOGIN] }, login_phone: { normal: [CASE_LOGIN_METHOD] } },
+  });
+  const seen = [];
+  ctx.onSeen = (screen, snapshot) => seen.push([screen, Array.isArray(snapshot && snapshot.nodes)]);
+  const result = await run([{ at: 'core/home', to: 'core/login_method' }]);
+  assert.equal(result.status, 'pass');
+  assert.deepEqual(seen, [['core/login_method', true]], 'only the screen a leg arrived on, once');
+});
+
+test('an arrival read through the uiautomator fallback is not a sample of the screen', async () => {
+  const { run, ctx, backend } = setup({
+    inputs: ['phone'],
+    data: { phone: PHONE },
+    screens: { home: { normal: [CASE_HOME_LOGIN] }, login_phone: { normal: [CASE_LOGIN_METHOD] } },
+  });
+  const snapshot = backend.snapshot.bind(backend);
+  backend.snapshot = async (...args) => ({ ...(await snapshot(...args)), source: 'uiautomator' });
+  const seen = [];
+  ctx.onSeen = (screen) => seen.push(screen);
+  const result = await run([{ at: 'core/home', to: 'core/login_method' }]);
+  assert.equal(result.status, 'pass');
+  assert.deepEqual(seen, []);
+});

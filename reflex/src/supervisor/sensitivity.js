@@ -70,8 +70,8 @@ function reach(start, edges) {
   return seen;
 }
 
-function legSensitivity(plan, store, index) {
-  const leg = plan.flow[index];
+function legSensitivity(plan, store, index, legs = plan.flow) {
+  const leg = legs[index];
   const secrets = secretKeys(plan);
   const reasons = [];
   if (leg.sensitive === true) reasons.push('explicit');
@@ -97,13 +97,27 @@ function legSensitivity(plan, store, index) {
   return { index, at: leg.at || null, to: leg.to || null, sensitive: reasons.length > 0, reasons };
 }
 
+/**
+ * The flow legs from `fromIndex` on, then every teardown leg: the teardown runs at the end of any
+ * run or resume, so a cleanup that enters credentials makes the whole plan sensitive.
+ */
 function sensitiveLegsFrom(plan, store, fromIndex = 0) {
   const legs = [];
   for (let index = Math.max(0, fromIndex); index < (plan.flow || []).length; index += 1) {
     const result = legSensitivity(plan, store, index);
     if (result.sensitive) legs.push(result);
   }
+  const teardown = (plan.teardown && plan.teardown.flow) || [];
+  for (let index = 0; index < teardown.length; index += 1) {
+    const result = legSensitivity(plan, store, index, teardown);
+    if (result.sensitive) legs.push({ ...result, teardown: true });
+  }
   return legs;
+}
+
+/** "3, teardown 1": how a message names the legs `sensitiveLegsFrom` returned. */
+function legNumbers(legs) {
+  return legs.map((leg) => (leg.teardown ? `teardown ${leg.index + 1}` : String(leg.index + 1))).join(', ');
 }
 
 function planSensitivity(plan, store) {
@@ -111,4 +125,4 @@ function planSensitivity(plan, store) {
   return { sensitive: legs.length > 0, legs };
 }
 
-module.exports = { legSensitivity, planSensitivity, sensitiveLegsFrom };
+module.exports = { legSensitivity, planSensitivity, sensitiveLegsFrom, legNumbers };

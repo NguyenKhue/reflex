@@ -10,6 +10,7 @@ const { DEVICE_TOOL_SPECS } = require('../device/deviceTools');
 const { validateToolStep } = require('../runner/recipe');
 const { validateExpect } = require('../runner/expect');
 const { SCREEN_ID } = require('../screens/schema');
+const { checkSeen } = require('../screens/seen');
 
 const NAME = /^[a-z0-9][a-z0-9_]*$/;
 const STEP_KEYS = new Set(['tool', 'args', 'when', 'saveAs', 'intent', 'expect', 'note']);
@@ -69,11 +70,13 @@ function checkStep(step, label, { toolSpecs, known, errors, warnings, index }) {
 }
 
 /**
- * `validatePlan(plan, { store, toolSpecs })`. `store` is the loaded `screens/<app>/` tree; when
+ * `validatePlan(plan, { store, seen, toolSpecs })`. `store` is the loaded `screens/<app>/` tree; when
  * it is present every `at`/`to` must name a screen the runner can identify, which is what turns
- * a typo into a validation error instead of a `needs_agent` in the middle of a run.
+ * a typo into a validation error instead of a `needs_agent` in the middle of a run. `seen` (from
+ * `screens/seen.js`) holds real snapshots of the screens; with it, a screen no run ever reached and
+ * an identify block that picks the wrong screen are warnings too.
  */
-function validatePlan(plan, { store = null, toolSpecs = DEVICE_TOOL_SPECS } = {}) {
+function validatePlan(plan, { store = null, seen = null, toolSpecs = DEVICE_TOOL_SPECS } = {}) {
   const errors = [];
   const warnings = [];
   if (!NAME.test(String(plan.name || ''))) errors.push(`"name" must match ${NAME} (got "${plan.name || ''}")`);
@@ -88,8 +91,8 @@ function validatePlan(plan, { store = null, toolSpecs = DEVICE_TOOL_SPECS } = {}
   const known = new Set(inputNames);
   const check = (step, label, index) => checkStep(step, label, { toolSpecs, known, errors, warnings, index });
 
-  flow.forEach((leg, index) => {
-    const label = `flow leg ${index + 1} (${leg.at || '?'} → ${leg.to || '?'})`;
+  const checkLegs = (legs, kind) => legs.forEach((leg, index) => {
+    const label = `${kind} leg ${index + 1} (${leg.at || '?'} → ${leg.to || '?'})`;
     for (const key of ['at', 'to']) {
       const id = leg[key];
       if (typeof id !== 'string' || !SCREEN_ID.test(id)) {
@@ -98,7 +101,7 @@ function validatePlan(plan, { store = null, toolSpecs = DEVICE_TOOL_SPECS } = {}
       }
       if (store && !store.screens.has(id)) errors.push(`${label}: screen "${id}" does not exist in screens/${plan.app}/`);
     }
-    const previous = flow[index - 1];
+    const previous = legs[index - 1];
     if (previous && leg.at !== previous.to) {
       errors.push(`${label}: "at" must be the previous leg's "to" ("${previous.to}")`);
     }
@@ -108,8 +111,13 @@ function validatePlan(plan, { store = null, toolSpecs = DEVICE_TOOL_SPECS } = {}
       if (!inputNames.has(key)) errors.push(`${label}: data key "${key}" is not a declared input`);
     }
   });
+  checkLegs(flow, 'flow');
 
   (plan.verify || []).forEach((step, index) => check(step, `verify ${index + 1}`, index));
+
+  // The teardown runs after every row, also one that failed on its first leg: it may read what the
+  // flow captured (`known` keeps those), but a capture the row never reached is then just missing.
+  if (plan.teardown) checkLegs(plan.teardown.flow || [], 'teardown');
 
   // A simulator can be wiped (its data container is a host folder), a physical iPhone cannot: which
   // one a run gets is only known at run time, so this is a warning and resetApp decides.
@@ -125,6 +133,8 @@ function validatePlan(plan, { store = null, toolSpecs = DEVICE_TOOL_SPECS } = {}
     if (ids.has(row.id)) errors.push(`duplicate data row id "${row.id}"`);
     ids.add(row.id);
   }
+  // Only when every screen exists: a typo is already an error, and samples would just repeat it.
+  if (store && seen && !errors.some((error) => /does not exist in screens\//.test(error))) warnings.push(...checkSeen(plan, store, seen));
   if (plan.rowsFromTable && plan.rows.length > 3) warnings.push(`${plan.rows.length} inline data rows: keep ≤ 3, move the rest to @data: <file.csv>`);
   return { ok: errors.length === 0, errors: [...new Set(errors)], warnings: [...new Set(warnings)] };
 }

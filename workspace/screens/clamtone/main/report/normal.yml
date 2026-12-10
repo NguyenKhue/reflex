@@ -1,5 +1,5 @@
 - to: main/journal
   intent: "Back to the Journal tab"
   steps:
-    - { tool: tap_text, args: { text: ["Back", "Quay lại"], exact: true } }
-  status: draft
+    - { tool: tap_text, args: { text: [ "Back", "Quay lại" ], exact: true } }
+  status: verified

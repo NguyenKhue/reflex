@@ -1,7 +1,8 @@
 /**
  * doctor.js — can this machine run plans? Each check says what is wrong and how to fix it.
  * `level: 'warn'` checks never fail the command (Jev is optional; a running daemon only
- * shortens resume windows).
+ * shortens resume windows). A daemon of reflex's own that is newer than reflex's client is an
+ * error: agent-device refuses it on every run.
  */
 const { execFileSync } = require('child_process');
 const workspace = require('../util/workspace');
@@ -73,15 +74,28 @@ async function doctor({ platform = 'android', serial } = {}) {
     add('workspace', false, error.message, 'pass --workspace <dir> or set REFLEX_PROJECT_DIR');
   }
 
-  let daemon = false;
-  try {
-    daemon = /agent-device/.test(run('pgrep', ['-fl', 'agent-device']));
-  } catch (_) {
-    daemon = false;
+  // Reflex's daemon lives in its own state directory (daemonHome.js), so a newer daemon started by
+  // the agent-device CLI or MCP server can no longer block a run. What is left to check: that
+  // reflex's own daemon is not a version its client refuses, and whether it already runs (then
+  // its idle timeout is whatever it started with).
+  const home = require('../device/daemonHome');
+  const pinned = home.pinnedVersion();
+  const dir = home.daemonStateDir();
+  const own = home.daemonAt(dir);
+  if (own && own.running && pinned && own.version && home.compareVersions(own.version, pinned) > 0) {
+    add('agent-device daemon', false, `reflex's daemon in ${dir} is v${own.version}, newer than reflex's agent-device v${pinned}: every run will be refused`,
+      `stop it (kill ${own.pid}) — reflex starts its own v${pinned} daemon on the next run`);
+  } else if (own && own.running) {
+    add('agent-device daemon', true, `reflex's own daemon v${own.version || '?'} (pid ${own.pid}) in ${dir}: idle timeout stays what it started with; resume reuses it`, null, 'warn');
+  } else {
+    add('agent-device daemon', true, `reflex's own daemon (v${pinned || '?'}, ${dir}) starts on the next run with a 30 min idle timeout`, null, 'warn');
   }
-  add('agent-device daemon', !daemon, daemon
-    ? 'daemon already running: idle timeout stays at its default (5 min); resume will re-create the session'
-    : 'not running (reflex starts it with a 30 min idle timeout)', 'stop it to get the longer idle timeout on the next run', 'warn');
+  const shared = home.daemonStateDir() === home.SHARED_DIR ? null : home.daemonAt(home.SHARED_DIR);
+  if (shared && shared.running) {
+    const note = pinned && shared.version && home.compareVersions(shared.version, pinned) !== 0
+      ? ` (v${shared.version}; reflex uses v${pinned} — kept apart, no conflict)` : ` (v${shared.version || '?'})`;
+    add('shared agent-device daemon', true, `the CLI/MCP daemon in ${home.SHARED_DIR} is running${note}; a device one of its sessions holds is refused to reflex until that session is closed`, null, 'warn');
+  }
 
   const ok = checks.every((check) => check.ok || check.level === 'warn');
   return { ok, checks };

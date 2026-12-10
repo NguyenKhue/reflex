@@ -178,15 +178,27 @@ async function runLeg(ctx, leg, legIndex, io) {
   // Step 0 — a leg may carry its own steps (a plan-specific action). They replace `normal.yml`
   // for this leg and are never learned from, but failing them is not fatal: cases and Jev may
   // still reach `to`, so the loop below runs either way.
-  if (Array.isArray(leg.steps) && leg.steps.length) {
-    ctx.learner?.legOwnSteps?.();
+  const hasOwnSteps = Array.isArray(leg.steps) && leg.steps.length > 0;
+  const runOwnSteps = async (what) => {
     const startedAt = Date.now();
     const own = await runRecipe(ctx, leg.steps, stepTimeoutMs);
     if (!own.ok) {
       lastError = failureMessage(own);
-      io.record(entry({ startedAt, what: 'leg steps', screen: leg.at || null, ok: false, error: lastError }));
+      io.record(entry({ startedAt, what, screen: leg.at || null, ok: false, error: lastError }));
+    } else if (what !== 'leg steps') {
+      io.record(entry({ startedAt, what, screen: leg.at || null, ok: true }));
     }
+  };
+  if (hasOwnSteps) {
+    ctx.learner?.legOwnSteps?.();
+    await runOwnSteps('leg steps');
   }
+  // An exception that took the screen while the leg's own steps ran (an overlay that swallowed
+  // their tap) leaves the app on `at` with the steps spent: they get ONE more go once the rule
+  // has cleared it, instead of the leg falling through to the decider. Only for a leg that has
+  // to leave `at` — on an `at == to` leg nothing tells a swallowed step from one that worked, and
+  // running a delete twice is worse than stopping.
+  let ownStepsRetried = !hasOwnSteps || leg.at === leg.to;
 
   /** Apply one exception rule; a returned status ends the leg, otherwise the loop re-identifies. */
   const applyRule = async (rule, current, startedAt, { raw = false } = {}) => {
@@ -295,6 +307,11 @@ async function runLeg(ctx, leg, legIndex, io) {
         io.record(entry({ level: 'L1', screen: current, what: pendingRule.id, rule: pendingRule.id, ok: false, error: 'rule re-matched after its action' }));
       }
       pendingRule = null;
+      if (!again && !ownStepsRetried && current === leg.at) {
+        ownStepsRetried = true;
+        await runOwnSteps('leg steps (again, after an exception)');
+        continue;
+      }
     }
     const resting = retryResting;
     retryResting = null;
@@ -322,6 +339,10 @@ async function runLeg(ctx, leg, legIndex, io) {
       }
       // The route as it was observed, `at` first: the next run can walk it in one case per hop.
       if (visited.length >= 1) ctx.learner?.legPassed?.([...visited, leg.to]);
+      // What this screen really looks like: `plan validate` checks identify blocks against it.
+      // Only agent-device's own tree: a uiautomator fallback read (a system window was in front)
+      // lists other nodes, and identify blocks are written against what a run normally reads.
+      if (snap && snap.source !== 'uiautomator') ctx.onSeen?.(current, snap);
       return finish('pass');
     }
 

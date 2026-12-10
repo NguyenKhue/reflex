@@ -6,6 +6,7 @@
  * OF SCREEN LEGS (`at → to`): how to walk each screen lives in the workspace's `screens/`
  * knowledge base, never here. Structural parsing only: semantic rules live in validate.js.
  */
+const { loadStrings, expandStrings, hasRef } = require('../screens/strings');
 const fs = require('fs');
 const path = require('path');
 const yaml = require('js-yaml');
@@ -114,8 +115,8 @@ function hasUse(value) {
 }
 
 /** One leg: where it starts, where it must end, and what is specific to THIS plan's walk. */
-function normalizeLeg(leg, file, index) {
-  const where = `${file}: flow leg ${index + 1}`;
+function normalizeLeg(leg, file, index, kind = 'flow') {
+  const where = `${file}: ${kind} leg ${index + 1}`;
   if (!leg || typeof leg !== 'object' || Array.isArray(leg)) {
     throw new Error(`${where}: a leg must be a mapping with "at" and "to"`);
   }
@@ -162,6 +163,27 @@ function normalizeStart(start, file) {
   return { launch };
 }
 
+/**
+ * `teardown` — legs that run after every row, whatever its verdict: the cleanup of what the plan
+ * created (a saved mix, a test account's draft), so a failed run does not leave state behind that
+ * makes the next run misidentify a screen. A bare list of legs, or `{ launch, flow }`. `launch`
+ * defaults to `relaunch`: the row may have stopped anywhere, and a cleanup that starts from a known
+ * screen is the one that works.
+ */
+function normalizeTeardown(teardown, file) {
+  if (teardown === undefined || teardown === null) return null;
+  const raw = Array.isArray(teardown) ? { flow: teardown } : teardown;
+  if (typeof raw !== 'object') throw new Error(`${file}: "teardown" must be a list of legs or { launch, flow }`);
+  const unknown = Object.keys(raw).filter((key) => key !== 'launch' && key !== 'flow');
+  if (unknown.length) throw new Error(`${file}: "teardown" only takes "launch" and "flow" (got ${unknown.join(', ')})`);
+  if (!Array.isArray(raw.flow) || !raw.flow.length) throw new Error(`${file}: "teardown.flow" must be a non-empty list of legs ("at" → "to")`);
+  const launch = raw.launch === undefined || raw.launch === null ? 'relaunch' : raw.launch;
+  if (!LAUNCH_MODES.includes(launch)) {
+    throw new Error(`${file}: "teardown.launch" must be one of ${LAUNCH_MODES.join(' / ')} (got "${raw.launch}")`);
+  }
+  return { launch, flow: raw.flow.map((leg, index) => normalizeLeg(leg, file, index, 'teardown')) };
+}
+
 function normalizeStatus(status, file) {
   const value = status === undefined || status === null ? 'draft' : status;
   if (!PLAN_STATUS.includes(value)) {
@@ -185,6 +207,16 @@ function loadPlan(file, { root } = {}) {
   const verify = meta.verify === undefined || meta.verify === null ? [] : meta.verify;
   if (!Array.isArray(verify)) throw new Error(`${abs}: "verify" must be a list`);
   const { rows, fromTable } = readRows(body, abs, root);
+  // "@string/<key>" names the app's own copy (screens/<app>/_app/strings.yml); it expands to every
+  // language's text before anything else reads the plan.
+  for (const key of ['flow', 'teardown', 'verify']) {
+    if (key === 'verify' ? hasRef(verify) : hasRef(meta[key])) {
+      if (!root || typeof meta.app !== 'string') throw new Error(`${abs}: "@string/…" needs the workspace and an app key (app: <key>)`);
+      const strings = loadStrings(root, meta.app);
+      if (key === 'verify') verify.splice(0, verify.length, ...expandStrings(verify, strings, `${abs}: verify`));
+      else meta[key] = expandStrings(meta[key], strings, `${abs}: ${key}`);
+    }
+  }
   return {
     name: meta.name,
     app: meta.app,
@@ -196,6 +228,7 @@ function loadPlan(file, { root } = {}) {
     options: { ...DEFAULT_OPTIONS, ...(meta.options && typeof meta.options === 'object' && !Array.isArray(meta.options) ? meta.options : {}) },
     start: normalizeStart(meta.start, abs),
     flow: meta.flow.map((leg, index) => normalizeLeg(leg, abs, index)),
+    teardown: normalizeTeardown(meta.teardown, abs),
     verify,
     rows,
     rowsFromTable: fromTable,

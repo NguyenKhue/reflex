@@ -2,8 +2,7 @@
 id: matching/headphones_needed
 identify:
   anyText:
-    - Plug in headphones to measure
-    - Cắm tai nghe để đo
+    - "@string/matching_headphones_needed_title"
 inputs: []
 ---
 Dialog over the measuring intro when Start is pressed with no headphones (fixed 2026-12-09, 578861d): Try again / Measure anyway / Later.

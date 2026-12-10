@@ -404,3 +404,102 @@ test('--no-learn writes nothing at all, not even the stats of the cases that ran
   }]);
   assert.notDeepEqual(knowledgeTree(), before);
 });
+
+// ── teardown: the plan's cleanup runs after every row's verdict, whatever it is ──
+
+const TEARDOWN = `teardown:
+  launch: attach
+  flow:
+    - at: core/password
+      to: core/password
+      steps:
+        - { tool: tap_text, args: { text: "Nhập mật khẩu", exact: true, timeout: 100 } }
+`;
+const withTeardown = (plan, name, teardown = TEARDOWN) => plan
+  .replace(/name: [a-z_]+/, `name: ${name}`)
+  .replace('verify:', `${teardown}verify:`);
+const tornDown = (backend) => backend.log.filter((entry) => entry.kind === 'press' && entry.label === 'Nhập mật khẩu').length;
+
+test('teardown runs after a row that failed its verify, and the row stays failed', async () => {
+  fs.writeFileSync(path.join(root, 'plans', 'example', 'td_fail.plan.md'), withTeardown(FAILING_VERIFY_PLAN, 'td_fail'));
+  const { backend, deps } = deviceDeps('home');
+  const { summary, exitCode } = await runPlan({ planPath: 'plans/example/td_fail.plan.md', caseId: 'a', runId: 'td1', screenshots: 'none', deps });
+
+  assert.equal(exitCode, 1);
+  assert.equal(summary.status, 'fail');
+  assert.match(summary.rows[0].error, /^verify/, 'the verdict is the verify failure, not the teardown');
+  assert.equal(tornDown(backend), 1, 'the teardown step ran');
+});
+
+test('teardown that fails is a warning: a passing row stays a pass', async () => {
+  const failing = TEARDOWN.replace('    - at: core/password\n      to: core/password\n', '    - at: core/password\n      to: core/password\n      checks:\n        - { tool: assert_text, args: { text: "Không có ở đây", exact: true, timeout: 5 } }\n');
+  fs.writeFileSync(path.join(root, 'plans', 'example', 'td_warn.plan.md'), withTeardown(PLAN, 'td_warn', failing));
+  const { backend, deps } = deviceDeps('home');
+  const { summary, exitCode } = await runPlan({ planPath: 'plans/example/td_warn.plan.md', caseId: 'a', runId: 'td2', screenshots: 'none', deps });
+
+  assert.equal(exitCode, 0, JSON.stringify(summary));
+  assert.equal(summary.status, 'pass');
+  assert.equal(tornDown(backend), 1);
+  // The report carries the teardown's failed check, so the leftover state is not a surprise.
+  assert.match(fs.readFileSync(summary.report_path, 'utf8'), /assert_text did not find a matching component/);
+  const status = JSON.parse(fs.readFileSync(path.join(root, 'reports', 'td2', 'status.json'), 'utf8'));
+  assert.equal(status.state, 'done');
+});
+
+test('teardown waits while a row stops for the agent, and runs when the resumed run ends', async () => {
+  fs.writeFileSync(path.join(root, 'plans', 'example', 'td_resume.plan.md'), withTeardown(PLAN, 'td_resume'));
+  const first = deviceDeps('homeRenamed');
+  const stuck = await runPlan({ planPath: 'plans/example/td_resume.plan.md', caseId: 'b', runId: 'td3', screenshots: 'none', deps: first.deps });
+  assert.equal(stuck.summary.status, 'needs_agent');
+  assert.equal(tornDown(first.backend), 0, 'the stuck screen is left for the resume');
+
+  addCase('home', '- to: core/login\n  intent: "Open the login screen (renamed button)"\n  steps:\n    - { tool: tap_text, args: { text: "Đăng nhập ngay", exact: true, timeout: 100 } }\n  status: learned\n');
+  const resumed = await resumeRun('td3', { deps: first.deps });
+  assert.equal(resumed.summary.status, 'pass', JSON.stringify(resumed.summary));
+  assert.equal(tornDown(first.backend), 1, 'the resumed run ends with the teardown');
+});
+
+test('a device another agent-device session holds is reported with what to do', async () => {
+  const { deps } = deviceDeps('home');
+  deps.createBackend = () => { throw new Error('SM M215F has an ownership claim that could not be verified.'); };
+  const { summary } = await runPlan({ planPath: 'plans/example/run.plan.md', caseId: 'a', runId: 'busy1', screenshots: 'none', deps });
+  assert.equal(summary.status, 'error');
+  assert.equal(summary.deviceBusy, true);
+  assert.match(summary.error, /close it \(agent-device close\)/);
+});
+
+test('in a suite (no session kept for a resume) a row that stops for the agent is still torn down', async () => {
+  const homeTeardown = 'teardown:\n  launch: attach\n  flow:\n    - at: core/home\n      to: core/home\n      steps:\n        - { tool: tap_text, args: { text: "Acme Example", exact: true, timeout: 100 } }\n';
+  fs.writeFileSync(path.join(root, 'plans', 'example', 'td_suite.plan.md'), withTeardown(PLAN, 'td_suite', homeTeardown));
+  const { backend, deps } = deviceDeps('homeRenamed');
+  const { summary } = await runPlan({ planPath: 'plans/example/td_suite.plan.md', caseId: 'b', runId: 'td4', screenshots: 'none', deps, keepStuckSession: false });
+  assert.equal(summary.status, 'needs_agent');
+  assert.equal(backend.log.filter((entry) => entry.kind === 'press' && entry.label === 'Acme Example').length, 1, 'the teardown ran');
+  assert.equal(backend.closed, 1, 'and the session was closed');
+});
+
+test('a teardown step that fails is a warning even when its at == to leg "arrives"', async () => {
+  const failingStep = TEARDOWN.replace('text: "Nhập mật khẩu", exact: true, timeout: 100', 'text: "Không có nút này", exact: true, timeout: 100');
+  fs.writeFileSync(path.join(root, 'plans', 'example', 'td_step.plan.md'), withTeardown(PLAN, 'td_step', failingStep));
+  const { deps } = deviceDeps('home');
+  const { summary } = await runPlan({ planPath: 'plans/example/td_step.plan.md', caseId: 'a', runId: 'td5', screenshots: 'none', deps });
+  assert.equal(summary.status, 'pass', 'still not part of the verdict');
+  assert.match(summary.rows[0].warnings.join('\n'), /^teardown step failed at teardown leg 1: /m);
+});
+
+test('a run puts back the device settings that changed while it ran, and says which', async () => {
+  const { backend, deps } = deviceDeps('home');
+  const meta = backend.meta.bind(backend);
+  backend.meta = () => ({ ...meta(), serial: 'S1' });
+  const calls = [];
+  deps.deviceSettings = {
+    readSettings: (serial) => { calls.push(['read', serial]); return { 'global/sysui_demo_allowed': null }; },
+    restoreSettings: (serial, before) => {
+      calls.push(['restore', serial, before]);
+      return [{ setting: 'global/sysui_demo_allowed', from: '1', to: null }];
+    },
+  };
+  const { summary } = await runPlan({ planPath: path.join(root, 'plans', 'example', 'run.plan.md'), deps });
+  assert.deepEqual(calls, [['read', 'S1'], ['restore', 'S1', { 'global/sysui_demo_allowed': null }]]);
+  assert.deepEqual(summary.deviceSettingsRestored, [{ setting: 'global/sysui_demo_allowed', from: '1', to: null }]);
+});

@@ -8,7 +8,7 @@
   intent: "Open the Mix sheet"
   steps:
     - { tool: tap_text, args: { text: [ "Mix", "Phối" ], exact: true } }
-  status: draft
+  status: verified
 
 - to: player/timer
   intent: "Open the sleep timer sheet"

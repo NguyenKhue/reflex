@@ -8,4 +8,4 @@
   intent: "Stop the preview"
   steps:
     - { tool: tap_text, args: { text: [ "Stop", "Dừng" ], exact: true } }
-  status: draft
+  status: verified

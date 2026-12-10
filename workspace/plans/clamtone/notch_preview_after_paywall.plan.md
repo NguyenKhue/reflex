@@ -32,7 +32,7 @@ flow:
       - { tool: assert_text, args: { text: ["Playing, cut at", "Đang phát, cắt ở"], timeout: 5000 } }
   - { at: matching/preview, to: matching/profile }
 verify:
-  - { tool: assert_text, args: { text: ["Save profile", "Lưu hồ sơ"], exact: true, timeout: 10000 } }
+  - { tool: assert_text, args: { text: "@string/matching_profile_save", exact: true, timeout: 10000 } }
 ---
 
 # ClamTone — the cut-sound preview plays again after Premium

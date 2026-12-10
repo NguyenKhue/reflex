@@ -2,8 +2,7 @@
 id: main/onboarding
 identify:
   anyText:
-    - Subtract one band
-    - Trừ đúng một dải
+    - "@string/onboarding_title"
 inputs: []
 ---
 First-run welcome (ON-01). "Get started" opens three skippable questions, then the mix step.

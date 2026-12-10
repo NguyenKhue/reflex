@@ -13,8 +13,8 @@ flow:
   - at: main/you
     to: main/you
     steps:
-      - { tool: scroll_to_text, args: { text: ["Bedtime reminder", "Nhắc giờ đi ngủ"], direction: down, maxSwipes: 3 } }
-      - { tool: tap_text, args: { text: ["Bedtime reminder", "Nhắc giờ đi ngủ"], exact: true } }
+      - { tool: scroll_to_text, args: { text: "@string/settings_bedtime_reminder", direction: down, maxSwipes: 3 } }
+      - { tool: tap_text, args: { text: "@string/settings_bedtime_reminder", exact: true } }
       - { tool: tap_text, args: { text: "22:00", exact: true } }
     checks:
       # The row's label and its value are two texts: "Nhắc giờ đi ngủ", "22:00".
@@ -22,11 +22,11 @@ flow:
       - { tool: assert_value, args: { value: "{set}", match: "=22:00$" } }
       # Android 12–13 grant SCHEDULE_EXACT_ALARM: the reminder is exact and the hint must not show.
       # On Android 14+ without "Alarms & reminders" this check fails by design: the hint is the fix there.
-      - { tool: assert_absent, args: { text: ["On-time reminders", "Nhắc đúng giờ"], timeout: 2000 } }
+      - { tool: assert_absent, args: { text: "@string/settings_on_time_reminders", timeout: 2000 } }
   - at: main/you
     to: main/you
     steps:
-      - { tool: tap_text, args: { text: ["Bedtime reminder", "Nhắc giờ đi ngủ"], exact: true } }
+      - { tool: tap_text, args: { text: "@string/settings_bedtime_reminder", exact: true } }
       - { tool: tap_text, args: { text: ["Off", "Tắt"], exact: true } }
     checks:
       - { tool: capture_values, args: { fields: { en: "Bedtime reminder", vi: "Nhắc giờ đi ngủ" }, valuePattern: "^(Off|Tắt|\\d\\d:\\d\\d)$", window: 2, required: false }, saveAs: cleared }

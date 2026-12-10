@@ -1,7 +1,7 @@
 - to: main/listen
   intent: "Finish onboarding without playing or setting reminders"
   steps:
-    - { tool: tap_text, args: { text: ["Go to home", "Về trang chính"], exact: true } }
+    - { tool: tap_text, args: { text: [ "Go to home", "Về trang chính" ], exact: true } }
     - { tool: assert_absent, args: { text: "Evening check-in", exact: true, timeout: 60000 } }
     - { tool: assert_absent, args: { text: "Hỏi thăm buổi tối", exact: true, timeout: 60000 } }
-  status: draft
+  status: verified

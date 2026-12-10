@@ -26,4 +26,4 @@
   intent: "Open the 30-day report"
   steps:
     - { tool: tap_text, args: { text: [ "30-day report", "Báo cáo 30 ngày" ], exact: true } }
-  status: draft
+  status: verified

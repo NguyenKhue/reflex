@@ -14,15 +14,15 @@ flow:
     to: main/journal_entry
     checks:
       # Save stays "Pick a number first" until a number is chosen; Skip today is always there.
-      - { tool: assert_text, args: { text: ["Skip today", "Bỏ qua hôm nay"], exact: true } }
+      - { tool: assert_text, args: { text: "@string/entry_skip", exact: true } }
   - { at: main/journal_entry, to: main/journal }
   - at: main/journal
     to: main/report
     checks:
-      - { tool: assert_text, args: { text: ["Average score", "Điểm trung bình"], exact: true } }
+      - { tool: assert_text, args: { text: "@string/report_average", exact: true } }
   - { at: main/report, to: main/journal }
 verify:
-  - { tool: assert_text, args: { text: ["ENTRIES", "BẢN GHI"], exact: true, timeout: 5000 } }
+  - { tool: assert_text, args: { text: "@string/journal_entries", exact: true, timeout: 5000 } }
 ---
 
 # ClamTone — journal entry and report

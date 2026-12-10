@@ -269,7 +269,7 @@ test('a fill sends the value to the backend and keeps it out of the trace', asyn
     assert.ok(fs.existsSync(path.join(artifactsDir, 'snapshot-1.json')));
     const snapshot = JSON.parse(fs.readFileSync(path.join(artifactsDir, 'snapshot-1.json'), 'utf8'));
     assert.equal(snapshot.generation, 7);
-    assert.ok(snapshot.nodes.some((node) => node.pinned === '@e51~s7' && node.value === '[redacted]'));
+    assert.ok(snapshot.nodes.some((node) => node.pinned === '@e51-s7' && node.value === '[redacted]'));
     assert.deepEqual(backend.screenshots, [path.join(artifactsDir, 'final.png')]);
   } finally {
     fs.rmSync(artifactsDir, { recursive: true, force: true });

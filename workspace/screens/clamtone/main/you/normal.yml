@@ -19,11 +19,11 @@
 - to: main/text_size
   intent: "Open the Larger text picker (a sheet, not a screen of its own)"
   steps:
-    - { tool: scroll_to_text, args: { text: ["Larger text", "Chữ lớn hơn"], exact: true, direction: down, maxSwipes: 5 } }
+    - { tool: scroll_to_text, args: { text: [ "Larger text", "Chữ lớn hơn" ], exact: true, direction: down, maxSwipes: 5 } }
     # One more: at the bottom edge the row sits behind the tab bar strip.
     - { tool: scroll, args: { direction: down } }
-    - { tool: tap_text, args: { text: ["Larger text", "Chữ lớn hơn"], exact: true } }
-  status: draft
+    - { tool: tap_text, args: { text: [ "Larger text", "Chữ lớn hơn" ], exact: true } }
+  status: verified
 
 - to: matching/intro
   intent: "Open sound matching from the ringing tone card"
@@ -36,14 +36,14 @@
 - to: main/safety
   intent: "Open Listening safely"
   steps:
-    - { tool: scroll_to_text, args: { text: ["Listening safely", "An toàn khi nghe"], direction: down, maxSwipes: 4 } }
+    - { tool: scroll_to_text, args: { text: [ "Listening safely", "An toàn khi nghe" ], direction: down, maxSwipes: 4 } }
     # Found at the bottom edge it sits behind the tab bar's wave strip, and the tap opens Journal: one more swipe.
     - { tool: scroll, args: { direction: down } }
-    - { tool: tap_text, args: { text: ["Listening safely", "An toàn khi nghe"], exact: true } }
+    - { tool: tap_text, args: { text: [ "Listening safely", "An toàn khi nghe" ], exact: true } }
   status: draft
 
 - to: paywall/main
   intent: "Open Premium from the Free plan card"
   steps:
-    - { tool: tap_text, args: { text: ["See what Premium adds", "Xem Premium có gì thêm"], exact: true } }
+    - { tool: tap_text, args: { text: [ "See what Premium adds", "Xem Premium có gì thêm" ], exact: true } }
   status: draft

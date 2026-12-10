@@ -33,4 +33,4 @@
   steps:
     - { tool: scroll_to_text, args: { text: "Rainforest", direction: down, maxSwipes: 8 } }
     - { tool: tap_text, args: { text: "Rainforest" } }
-  status: draft
+  status: verified

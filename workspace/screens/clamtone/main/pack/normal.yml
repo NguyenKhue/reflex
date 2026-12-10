@@ -2,4 +2,4 @@
   intent: "Back to Listen"
   steps:
     - { tool: back, args: {} }
-  status: draft
+  status: verified

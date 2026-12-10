@@ -205,7 +205,7 @@ test('an ASCII fill types through adb without the client and never echoes the va
   assert.equal(JSON.stringify(result).includes('0900000099'), false);
   // Focus without settling, then one adb call per key: the caret to the end, the 10 prefilled
   // characters deleted one by one, and the value typed one key at a time.
-  assert.deepEqual(calls.press, [{ platform: 'android', serial: SERIAL, ref: '@e51~s7', settle: false, timeoutMs: 222 }]);
+  assert.deepEqual(calls.press, [{ platform: 'android', serial: SERIAL, ref: '@e51-s7', settle: false, timeoutMs: 222 }]);
   assert.equal(calls.fill.length, 0);
   assert.deepEqual(calls.adb, [
     { file: 'adb', argv: ['-s', SERIAL, 'shell', 'input', 'keyevent', 'KEYCODE_MOVE_END'] },
@@ -216,13 +216,13 @@ test('an ASCII fill types through adb without the client and never echoes the va
 
 test('the adb path clears only what the field already holds', async () => {
   const empty = adbBackend();
-  await empty.backend.fill({ ref: 'e51', pinned: '@e51~s7', editable: true, hintShowing: false, value: '', text: '' }, '');
+  await empty.backend.fill({ ref: 'e51', pinned: '@e51-s7', editable: true, hintShowing: false, value: '', text: '' }, '');
   // Nothing to delete and nothing to type: only the focus press is needed.
   assert.equal(empty.calls.adb.length, 0);
   assert.equal(empty.calls.press.length, 1);
 
   const hint = adbBackend();
-  await hint.backend.fill({ ref: 'e51', pinned: '@e51~s7', editable: true, hintShowing: true, value: 'Số điện thoại', text: 'Số điện thoại' }, '0900000099');
+  await hint.backend.fill({ ref: 'e51', pinned: '@e51-s7', editable: true, hintShowing: true, value: 'Số điện thoại', text: 'Số điện thoại' }, '0900000099');
   // A placeholder is not content, so it is not deleted.
   assert.deepEqual(hint.calls.adb, '0900000099'.split('').map((key) => ({ file: 'adb', argv: ['-s', SERIAL, 'shell', 'input', 'text', key] })));
 });
@@ -236,7 +236,7 @@ test('a non-ASCII fill keeps the client path', async () => {
   assert.deepEqual(calls.fill, [{
     platform: 'android',
     serial: SERIAL,
-    ref: '@e51~s7',
+    ref: '@e51-s7',
     text: 'Mật khẩu 1',
     delayMs: 1,
     settle: true,
@@ -253,17 +253,17 @@ test('a fill that is not an editable field on Android keeps the client path', as
 
   assert.equal(calls.adb.length, 0);
   assert.equal(calls.fill.length, 1);
-  assert.equal(calls.fill[0].ref, '@e17~s7');
+  assert.equal(calls.fill[0].ref, '@e17-s7');
 });
 
 test('iOS and fastInput:false never use adb for typing', async () => {
   const ios = adbBackend({ platform: 'ios' });
-  await ios.backend.fill({ ref: 'e51', pinned: '@e51~s7', editable: true, hintShowing: false, value: '', text: 'Số điện thoại' }, '0900000099');
+  await ios.backend.fill({ ref: 'e51', pinned: '@e51-s7', editable: true, hintShowing: false, value: '', text: 'Số điện thoại' }, '0900000099');
   assert.equal(ios.calls.adb.length, 0);
   assert.deepEqual(ios.calls.fill, [{
     platform: 'ios',
     udid: '00008030-001',
-    ref: '@e51~s7',
+    ref: '@e51-s7',
     text: '0900000099',
     delayMs: 1,
     verify: false,
@@ -281,12 +281,12 @@ test('iOS and fastInput:false never use adb for typing', async () => {
 test('a press still settles by default and skips the wait when asked', async () => {
   const { backend, calls } = adbBackend();
 
-  await backend.press({ ref: 'e17', pinned: '@e17~s7' });
-  await backend.press({ ref: 'e17', pinned: '@e17~s7' }, { settle: false });
+  await backend.press({ ref: 'e17', pinned: '@e17-s7' });
+  await backend.press({ ref: 'e17', pinned: '@e17-s7' }, { settle: false });
 
   assert.deepEqual(calls.press, [
-    { platform: 'android', serial: SERIAL, ref: '@e17~s7', settle: true, settleQuietMs: 111, timeoutMs: 222 },
-    { platform: 'android', serial: SERIAL, ref: '@e17~s7', settle: false, timeoutMs: 222 }
+    { platform: 'android', serial: SERIAL, ref: '@e17-s7', settle: true, settleQuietMs: 111, timeoutMs: 222 },
+    { platform: 'android', serial: SERIAL, ref: '@e17-s7', settle: false, timeoutMs: 222 }
   ]);
 });
 
@@ -369,7 +369,7 @@ test('autoSettle leaves recipes without a fast path alone', () => {
 test('a paced adb fill deletes and types one key per call', async () => {
   const { backend, calls } = adbBackend();
 
-  await backend.fill({ ref: 'e51', pinned: '@e51~s7', editable: true, hintShowing: false, value: '12', text: '12' }, '34', { charDelayMs: 1 });
+  await backend.fill({ ref: 'e51', pinned: '@e51-s7', editable: true, hintShowing: false, value: '12', text: '12' }, '34', { charDelayMs: 1 });
 
   const key = (...rest) => ({ file: 'adb', argv: ['-s', SERIAL, 'shell', 'input', ...rest] });
   assert.deepEqual(calls.adb, [
@@ -384,7 +384,7 @@ test('a paced adb fill deletes and types one key per call', async () => {
 test('a bulk adb fill clears with one call and types the whole value with one', async () => {
   const { backend, calls } = adbBackend();
 
-  const result = await backend.fill({ ref: 'e51', pinned: '@e51~s7', editable: true, hintShowing: false, value: '12', text: '12' }, 'ab@c.de', { bulk: true });
+  const result = await backend.fill({ ref: 'e51', pinned: '@e51-s7', editable: true, hintShowing: false, value: '12', text: '12' }, 'ab@c.de', { bulk: true });
 
   assert.deepEqual(result, { ok: true });
   assert.equal(JSON.stringify(result).includes('ab@c.de'), false);

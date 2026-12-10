@@ -2,11 +2,11 @@
   intent: "Back to the You tab"
   steps:
     - { tool: back, args: {} }
-  status: draft
+  status: verified
 
 - to: main/help
   intent: "Open Help from Read the full safety notes at the bottom"
   steps:
-    - { tool: scroll_to_text, args: { text: ["Read the full safety notes", "Đọc đầy đủ lưu ý an toàn"], direction: down, maxSwipes: 8 } }
-    - { tool: tap_text, args: { text: ["Read the full safety notes", "Đọc đầy đủ lưu ý an toàn"], exact: true } }
-  status: draft
+    - { tool: scroll_to_text, args: { text: [ "Read the full safety notes", "Đọc đầy đủ lưu ý an toàn" ], direction: down, maxSwipes: 8 } }
+    - { tool: tap_text, args: { text: [ "Read the full safety notes", "Đọc đầy đủ lưu ý an toàn" ], exact: true } }
+  status: verified
