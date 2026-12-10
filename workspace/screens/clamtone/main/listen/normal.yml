@@ -20,7 +20,7 @@
   intent: "Open the player from the now-playing card (its second line counts the layers)"
   steps:
     - { tool: tap_text, args: { text: [ "layer", "lớp" ] } }
-  status: learned
+  status: verified
 
 - to: main/headphone_prompt
   intent: "Press Play with no headphones plugged in (Check headphones when starting is on)"
