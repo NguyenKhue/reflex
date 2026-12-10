@@ -14,6 +14,8 @@ All notable changes to reflex. Versions follow `docs/reflex/VERSIONING.md` (semv
 - **`deviceTime` in every run**: each backend call (snapshot, press, swipe, scroll, open, …) is counted and timed; the summary carries the totals and the run log prints one line, so a slow plan shows whether it waited on the device or on reflex.
 
 ### Fixed
+- **A settle that never comes is no longer waited for**: after two settling actions in a row report `settled: false` (a UI with ambient motion; on SM-M215F agent-device got one capture in its 2 s budget), the backend stops asking for a settle and pauses 300 ms instead, trying a real settle again every eighth action.
+- **A case whose steps all ran but left the screen unchanged runs once more** before it is blamed: the tap most likely landed while the previous screen was going away (ClamTone's Back while the Save sheet was closing). ClamTone suite: 873 s → 764 s, 17/17.
 - **The screen a case landed on is not read again**: the wait after a case already took that snapshot, so the next turn of the leg reuses it (when under 1.5 s old) instead of taking another. ClamTone suite: 605 → 521 snapshots, 902 s → 873 s, 17/17. `REFLEX_PROFILE_CALLERS=1` splits the snapshot timing by caller.
 - **A press waits at most 2 s for a quiet UI** (was the 8 s action timeout; `REFLEX_SETTLE_TIMEOUT_MS` or `settleTimeoutMs` overrides it). An app with ambient motion is never quiet: every press on ClamTone's Listen waited ~6 s for its wave to rest. The whole ClamTone suite on SM-M215F: 1069 s → 902 s, 17/17 both times.
 - A best-effort adb command that fails (granting `POST_NOTIFICATIONS` on Android 12) no longer prints a Java stack trace into the run log.

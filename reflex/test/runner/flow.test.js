@@ -856,3 +856,20 @@ test('the screen a case landed on is not read twice: the next turn reuses the wa
   // arrival on login_method twice); the case's own tools still read what they wait for.
   assert.deepEqual(reads, ['home', 'home', 'login_phone', 'login_phone', 'login_phone', 'login_phone', 'login_method']);
 });
+
+test('a case whose steps all ran but whose screen did not change runs once more before it is blamed', async () => {
+  const { run, backend } = setup({ screens: { home: { normal: [CASE_HOME_LOGIN] } } });
+  // The first tap lands while the previous screen is still going away: the app swallows it.
+  const press = backend.press.bind(backend);
+  let swallowed = 0;
+  backend.press = async (...args) => {
+    if (swallowed === 0) {
+      swallowed += 1;
+      return { ok: true };
+    }
+    return press(...args);
+  };
+  const result = await run([{ at: 'core/home', to: 'core/login_phone' }]);
+  assert.equal(result.status, 'pass');
+  assert.equal(swallowed, 1);
+});

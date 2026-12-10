@@ -434,3 +434,25 @@ test('a settling action waits at most 2 s for a quiet UI by default, never past 
   await createDeviceBackend({ platform: 'android', serial: SERIAL, appId: APP, clientFactory: () => set, settleTimeoutMs: 4000 }).press({ x: 1, y: 2 });
   assert.equal(set.calls.press[0].timeoutMs, 4000);
 });
+
+test('settles that never come are skipped after two, and tried again every eighth action', async () => {
+  const client = fakeClient();
+  let settles = false;
+  client.interactions.press = async (args) => {
+    client.calls.press.push(args);
+    return args.settle ? { settle: { settled: settles, waitedMs: 2000 } } : {};
+  };
+  const backend = createDeviceBackend({ platform: 'android', serial: SERIAL, appId: APP, clientFactory: () => client });
+  for (let i = 0; i < 10; i += 1) await backend.press({ x: 1, y: 2 });
+  const asked = client.calls.press.map((args) => args.settle);
+  // Two unsettled answers, then skipped (a short pause instead) except the eighth skipped one, a probe.
+  assert.deepEqual(asked, [true, true, false, false, false, false, false, false, false, true]);
+  settles = true;
+  await backend.press({ x: 1, y: 2 }); // still skipping: the probe above came back unsettled again
+  for (let i = 0; i < 7; i += 1) await backend.press({ x: 1, y: 2 });
+  assert.equal(client.calls.press.at(-1).settle, true, 'the next probe settles, so settling is back');
+  await backend.press({ x: 1, y: 2 });
+  assert.equal(client.calls.press.at(-1).settle, true);
+  await backend.press({ x: 1, y: 2 }, { settle: false });
+  assert.equal(client.calls.press.at(-1).settle, false, 'an explicit no-settle press stays one');
+});

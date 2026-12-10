@@ -29,6 +29,10 @@ const NO_APP_CONTENT = /(insufficient (foreground )?app(lication)?( window)? con
 // ClamTone's Listen take 6 s, its wave never resting; 2 s still lets a screen change land before the next
 // read, and the flow polls for its target screen anyway (measured on SM-M215F, 2026-12-10).
 const SETTLE_TIMEOUT_MS = 2000;
+// Adaptive settle (see settling() in createDeviceBackend).
+const UNSETTLED_LIMIT = 2;
+const SETTLE_PROBE_EVERY = 8;
+const SKIPPED_SETTLE_PAUSE_MS = 300;
 const SYSTEM_UI_DUMP = '/sdcard/reflex-window.xml';
 const ADB_MAX_BUFFER = 32 * 1024 * 1024;
 // adb `input text` types ASCII only; anything else (dấu tiếng Việt) must go through the client.
@@ -262,8 +266,36 @@ function createDeviceBackend({
     return serial ? { platform, serial } : { platform };
   }
 
+  // A UI that never rests (ClamTone's wave restarts on every touch) makes every settle wait out its whole
+  // budget and report `settled: false` (one capture in 2 s on SM-M215F, 2026-12-10): pure waste, since
+  // the runner reads the screen itself afterwards. After UNSETTLED_LIMIT such answers in a row the backend
+  // stops asking for a settle, pausing SKIPPED_SETTLE_PAUSE_MS instead, and tries a real one again every
+  // SETTLE_PROBE_EVERY actions, so a screen that does rest gets its settle back.
+  let unsettledInARow = 0;
+  let skippedSettles = 0;
   function settleOptions() {
+    if (unsettledInARow >= UNSETTLED_LIMIT) {
+      skippedSettles += 1;
+      if (skippedSettles % SETTLE_PROBE_EVERY !== 0) return { settle: false, timeoutMs: actionTimeoutMs };
+    }
     return { settle: true, settleQuietMs, timeoutMs: settleTimeoutMs };
+  }
+
+  /** Runs one settling action with the options above and learns from the settle it reports. */
+  async function settling(run) {
+    const options = settleOptions();
+    const result = await run(options);
+    if (!options.settle) {
+      await sleep(SKIPPED_SETTLE_PAUSE_MS);
+      return result;
+    }
+    const report = result && result.settle;
+    if (report && report.settled === false) unsettledInARow += 1;
+    else if (report && report.settled === true) {
+      unsettledInARow = 0;
+      skippedSettles = 0;
+    }
+    return result;
   }
 
   // The client is created on first use, never at construction: constructing a backend
@@ -324,8 +356,10 @@ function createDeviceBackend({
   }
 
   /** A press either waits for the UI to go quiet or fires straight into the next command. */
-  function pressOptions(settle) {
-    return settle === false ? { settle: false, timeoutMs: actionTimeoutMs } : settleOptions();
+  /** A press either waits for the UI to go quiet (see settling) or fires straight into the next command. */
+  function pressWith(client_, args, settle) {
+    if (settle === false) return client_.interactions.press({ ...args, settle: false, timeoutMs: actionTimeoutMs });
+    return settling((options) => client_.interactions.press({ ...args, ...options }));
   }
 
   // Internal on purpose: fill() presses without settling, and that press must not be
@@ -333,14 +367,14 @@ function createDeviceBackend({
   async function pressTarget(target, { settle = true } = {}) {
     const client_ = await getClient();
     try {
-      await client_.interactions.press({ ...selection(), ...targetArgs(target), ...pressOptions(settle) });
+      await pressWith(client_, { ...selection(), ...targetArgs(target) }, settle);
     } catch (error) {
       // agent-device 0.21.48 waits for a ref to stop moving before it presses, and refuses one that never
       // does. Something that animates in place (ClamTone's now-playing card, 2026-12-10) never rests, yet
       // its box from the snapshot just read is where it is: press the centre of that box instead.
       const center = STILL_MOVING.test(String((error && error.message) || error)) ? rectCenter(target) : null;
       if (!center) throw error;
-      await client_.interactions.press({ ...selection(), ...center, ...pressOptions(settle) });
+      await pressWith(client_, { ...selection(), ...center }, settle);
     }
   }
 
@@ -535,7 +569,7 @@ function createDeviceBackend({
       try {
         // iOS: agent-device compares the field with the typed text and fails on a field that
         // formats itself ("2000" shows as "2.000"); fill() in deviceTools reads it back itself.
-        await client_.interactions.fill({ ...selection(), ...targetArgs(target), text, delayMs: pause, ...(platform === 'ios' ? { verify: false } : {}), ...settleOptions() });
+        await settling((options) => client_.interactions.fill({ ...selection(), ...targetArgs(target), text, delayMs: pause, ...(platform === 'ios' ? { verify: false } : {}), ...options }));
       } catch (error) {
         // A field that submits on its last key (an iOS OTP field) is gone before XCTest's `type`
         // returns, and XCTest records that as a failure although every key landed. The caller
@@ -575,9 +609,9 @@ function createDeviceBackend({
 
     async scroll(direction = 'down', amount) {
       const client_ = await getClient();
-      const args = { ...selection(), direction, ...settleOptions() };
+      const args = { ...selection(), direction };
       if (amount !== undefined && amount !== null) args.amount = amount;
-      await client_.interactions.scroll(args);
+      await settling((options) => client_.interactions.scroll({ ...args, ...options }));
       return { ok: true };
     },
 
@@ -585,7 +619,7 @@ function createDeviceBackend({
       const client_ = await getClient();
       // System back can leave the app on some screens; the agent loop treats it as
       // any other action and the snapshot decides what happened.
-      await client_.command.back({ ...selection(), ...settleOptions() });
+      await settling((options) => client_.command.back({ ...selection(), ...options }));
       return { ok: true };
     },
 

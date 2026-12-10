@@ -132,6 +132,8 @@ async function runLeg(ctx, leg, legIndex, io) {
   const tried = new Set();
   // A case interrupted by a popup gets ONE more try once the popup is handled (spec §5).
   const retriedAfterPopup = new Set();
+  /** Cases run once more after their steps all ran and the screen did not change (see below). */
+  const retriedUnchanged = new Set();
   const skipped = new Set();
   const warned = new Set();
   const jevActions = [];
@@ -389,6 +391,15 @@ async function runLeg(ctx, leg, legIndex, io) {
         // No new screen. That is the case's own failure, unless an exception took the screen
         // over mid-case (a UAT popup between two steps): then the case is not blamed for it.
         io.record(entry({ startedAt, screen: current, what: item.to, case: item.to, ok: false, error: waited.exceptions ? 'screen unchanged (an exception was handled)' : 'screen unchanged' }));
+        if (!waited.exceptions && outcome.ok && !retriedUnchanged.has(item.key)) {
+          // Every step ran and nothing moved: the tap most likely landed while the previous screen was
+          // still going away (a closing sheet's scrim takes it; SM-M215F, 2026-12-10). Run the case once
+          // more before blaming it; a case that is really wrong only costs one more wait.
+          retriedUnchanged.add(item.key);
+          tried.delete(item.key);
+          moved = true;
+          break;
+        }
         if (!waited.exceptions) {
           // The steps of a case that ran here are the head of any case learned from this visit;
           // only the ones that actually succeeded belong there (`failed_step.index` counts them).
