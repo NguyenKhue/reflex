@@ -27,7 +27,7 @@ flow:
   - { at: main/nights, to: main/journal }
   - { at: main/journal, to: main/listen }
 verify:
-  - { tool: assert_text, args: { text: ["LIBRARY", "THƯ VIỆN"], timeout: 5000 } }
+  - { tool: assert_text, args: { text: "@string/listen_library", timeout: 5000 } }
 ---
 
 # ClamTone — long tab tour (all known cases: expect 13 legs at L0, no decider)

@@ -2,10 +2,8 @@
 id: player/mix
 identify:
   anyText:
-    - Add a sound
-    - Thêm âm thanh
-    - Add a fourth layer with Premium
-    - Thêm lớp thứ tư với Premium
+    - "@string/mix_add_sound"
+    - "@string/mix_fourth_title"
 inputs: []
 ---
 Mix sheet over the player: one row per layer (level, pan, remove) and "Add a sound" (or the Premium note at three layers on the free plan).

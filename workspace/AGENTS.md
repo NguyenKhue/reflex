@@ -46,6 +46,13 @@ Screen id có dạng `<group>/<screen>`, `group` là `core` hoặc tên mini app
   ---
   ```
   Không dùng text hay đổi (placeholder xoay vòng, lời chào theo giờ, số dư, ngày giờ) làm `identify`.
+- **Chữ của app theo key: `"@string/<key>"`.** `reflex strings import <app> <thư mục app>` đọc mọi
+  `values*/strings.xml` (Android, Compose Multiplatform) vào `screens/<app>/_app/strings.yml` (commit; không sửa tay,
+  nhập lại khi copy của app đổi). Trong plan (`flow`, `teardown`, `verify`) và `identify`, viết `"@string/listen_library"`
+  thay cho `["LIBRARY", "THƯ VIỆN"]`: lúc tải nó thành danh sách chữ của mọi ngôn ngữ, ngôn ngữ mặc định trước; trong
+  một danh sách thì được trải vào. Key mà hai module định nghĩa khác nhau được giữ là `<module>:<key>`. Chuỗi có
+  placeholder (`%1$s`) bị từ chối: app không bao giờ hiện nó y như vậy. `normal.yml` / `exceptions.yml` giữ chữ thường
+  (learner viết lại các file này). `screen capture` tự viết `@string/…` cho chữ khớp đúng một key.
 - **`normal.yml`**: case **một bước** sang màn kế tiếp. Nhiều case cùng `to` được phép. Runner thử theo thứ tự
   `verified` → `learned` → `draft`.
   ```yaml

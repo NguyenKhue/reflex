@@ -2,8 +2,7 @@
 id: matching/check
 identify:
   anyText:
-    - Check your headphones
-    - Kiểm tra tai nghe
+    - "@string/matching_check_title"
   noneText:
     # The You tab's switch "Check headphones when starting" contains the Vietnamese title.
     - Kiểm tra tai nghe khi bắt đầu

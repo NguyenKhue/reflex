@@ -2,11 +2,9 @@
 id: main/safety
 identify:
   anyText:
-    - LISTENED TODAY
-    - ĐÃ NGHE HÔM NAY
+    - "@string/safety_today"
     # Scrolled to the bottom (coming back from Help) the header is gone.
-    - Why limits help
-    - Vì sao cần giới hạn
+    - "@string/safety_why"
 inputs: []
 ---
 Listening safely (UC-07): time listened today, volume ceiling, daily limit, limit reminder, rests. Read-only in plans.

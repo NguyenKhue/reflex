@@ -10,6 +10,7 @@
  * read at all: on Android an EditText's label IS its typed value.
  */
 const fs = require('fs');
+const { loadStrings, referIdentify } = require('../screens/strings');
 const path = require('path');
 const YAML = require('js-yaml');
 const workspace = require('../util/workspace');
@@ -199,7 +200,7 @@ async function screenCapture({ as, app, serial, platform = 'android', udid, crea
   const texts = safeItems(seen.texts, secrets);
   const ids = safeItems(seen.ids, secrets);
   const kept = { texts: texts.safe, ids: ids.safe, dropped: texts.refused + ids.refused };
-  const identify = suggestIdentify(kept.texts, kept.ids);
+  const identify = referIdentify(suggestIdentify(kept.texts, kept.ids), loadStrings(root, app));
 
   const dir = path.join(root, 'screens', String(app), ...String(as).split('/'));
   const file = path.join(dir, 'screen.md');

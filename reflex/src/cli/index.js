@@ -27,6 +27,7 @@ Usage: reflex <command> [options] [--workspace <dir>] [--json]
   screen identify --app <key> [--serial s] [--platform p]   which screen the device shows now
   stats [--plan name] [--platform p] [--since date]    pass / straight-through / decider-call rates from the run ledger
   knowledge review --app <key> [--status review|all|learned|draft|verified]   cases and rules the runner learned, with their counters
+  strings import <app> <dir>   read every values*/strings.xml of an app checkout into screens/<app>/_app/strings.yml; plans then write "@string/<key>"
   app init <key> --package <android package> [--activity a] [--bundle-id <ios id>]   register a new app: manifest entry + screens/<key>/_app/
   supervise <plan> [run options] [--agent-cmd "<cmd>"] [--agent-env A,B] [--max-rounds n] [--no-resume] [--agent-timeout-min n] [--agent]
              run; on needs_agent hand the run to an agent command, keep its knowledge edits provisional
@@ -233,6 +234,30 @@ async function main(argv) {
           const result = commands.knowledgeReview({ app: str(flags, 'app'), status: str(flags, 'status') || 'review' });
           if (!json) for (const line of commands.formatReview(result)) note(line);
           emit(result, { json });
+          return 0;
+        }
+        break;
+      }
+      case 'strings': {
+        if (sub === 'import') {
+          const app = positionals[2];
+          const dir = positionals[3];
+          if (!app || !dir) throw new Error('strings import requires <app> <dir> (the app checkout to read strings.xml from)');
+          const fs = require('fs');
+          const path = require('path');
+          const workspace = require('../util/workspace');
+          const { readAppStrings, writeStringsFile } = require('../screens/strings');
+          const appDir = path.resolve(dir);
+          if (!fs.existsSync(appDir)) throw new Error(`strings import: ${appDir} does not exist`);
+          const read = readAppStrings(appDir);
+          const count = Object.keys(read.strings).length;
+          if (!count) throw new Error(`strings import: no values*/strings.xml with <string> entries under ${appDir}`);
+          const file = writeStringsFile(workspace.root(), app, read, { source: path.basename(appDir) });
+          if (!json) {
+            note(`✓ ${count} strings from ${read.files.length} files → ${path.relative(process.cwd(), file)}`);
+            if (read.renamed.length) note(`  differ between modules, kept as <module>:<key>: ${read.renamed.join(', ')}`);
+          }
+          emit({ ok: true, app, file, strings: count, files: read.files.length, renamed: read.renamed }, { json });
           return 0;
         }
         break;

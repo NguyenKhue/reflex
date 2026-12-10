@@ -16,17 +16,17 @@ flow:
     steps:
       - { tool: tap_text, args: { text: ["Start", "Bắt đầu"], exact: true } }
     checks:
-      - { tool: assert_text, args: { text: ["Plug in headphones to measure", "Cắm tai nghe để đo"], exact: true } }
-      - { tool: assert_text, args: { text: ["Try again", "Thử lại"], exact: true } }
-      - { tool: assert_text, args: { text: ["Measure anyway", "Vẫn đo"], exact: true } }
+      - { tool: assert_text, args: { text: "@string/matching_headphones_needed_title", exact: true } }
+      - { tool: assert_text, args: { text: "@string/matching_headphones_needed_retry", exact: true } }
+      - { tool: assert_text, args: { text: "@string/matching_headphones_needed_anyway", exact: true } }
       - { tool: assert_text, args: { text: ["Later", "Để sau"], exact: true } }
   - at: matching/headphones_needed
     to: main/you
     checks:
       # Later leaves measuring altogether, like the intro's own Later: back on the You tab, no dialog.
-      - { tool: assert_absent, args: { text: ["Plug in headphones to measure", "Cắm tai nghe để đo"], exact: true } }
+      - { tool: assert_absent, args: { text: "@string/matching_headphones_needed_title", exact: true } }
 verify:
-  - { tool: assert_absent, args: { text: ["Plug in headphones to measure", "Cắm tai nghe để đo"], exact: true, timeout: 3000 } }
+  - { tool: assert_absent, args: { text: "@string/matching_headphones_needed_title", exact: true, timeout: 3000 } }
 ---
 
 # ClamTone — measuring asks for headphones (578861d)
