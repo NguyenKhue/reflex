@@ -339,6 +339,8 @@ async function runLeg(ctx, leg, legIndex, io) {
       }
       // The route as it was observed, `at` first: the next run can walk it in one case per hop.
       if (visited.length >= 1) ctx.learner?.legPassed?.([...visited, leg.to]);
+      // What this screen really looks like: `plan validate` checks identify blocks against it.
+      ctx.onSeen?.(current, snap);
       return finish('pass');
     }
 

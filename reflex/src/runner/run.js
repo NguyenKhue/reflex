@@ -25,6 +25,7 @@ const { resolveApp, appKey } = require('./app');
 const { executeChecklistRecipe, reportArgs } = require('./recipe');
 const { runLegs } = require('./flow');
 const { loadStore } = require('../screens/store');
+const { recordSeen, readSeen } = require('../screens/seen');
 const { createLearner, secretsOf, redactText } = require('../screens/learn');
 const { flush } = require('../screens/writer');
 const { writeStatus, stableHash } = require('./status');
@@ -381,6 +382,8 @@ async function execute({
         threshold,
         budget,
         learner,
+        // `--no-learn` writes nothing, this ledger included.
+        onSeen: learn ? (screenId, snapshot) => recordSeen(workspace.root(), appKey(plan), screenId, snapshot, { redact }) : null,
         onEntry: (entry) => {
           const mark = entry.ok ? '✓' : '✗';
           const leg = plan.flow[entry.leg] || {};
@@ -609,7 +612,7 @@ async function runPlan({
     return invalid({ status: 'invalid', errors: [error.message], warnings: [] }, resolvedDeps);
   }
   const { store, error: storeError } = loadStoreFor(plan);
-  const verdict = validatePlan(plan, { store: store || null });
+  const verdict = validatePlan(plan, { store: store || null, seen: store ? readSeen(workspace.root(), appKey(plan)) : null });
   const errors = storeError ? [storeError, ...verdict.errors] : verdict.errors;
   for (const warning of verdict.warnings) log(`warning: ${warning}`);
   if (errors.length) {
@@ -674,7 +677,7 @@ async function resumeRun(runId, { planPath, deps = {}, actor = 'human' } = {}) {
     return invalid({ status: 'invalid', runId, errors: [error.message], warnings: [] }, resolvedDeps);
   }
   const { store, error: storeError } = loadStoreFor(plan);
-  const verdict = validatePlan(plan, { store: store || null });
+  const verdict = validatePlan(plan, { store: store || null, seen: store ? readSeen(workspace.root(), appKey(plan)) : null });
   const errors = storeError ? [storeError, ...verdict.errors] : verdict.errors;
   if (errors.length) return invalid({ status: 'invalid', runId, plan: plan.name, errors, warnings: verdict.warnings }, resolvedDeps);
   const k = resume.legIndex;

@@ -812,3 +812,16 @@ test('(L1 → L0) an at == to leg never runs its steps twice', async () => {
   assert.equal(result.status, 'pass');
   assert.equal(backend.log.filter((item) => item.kind === 'press' && item.label === 'Đăng nhập').length, 1);
 });
+
+test('an arrival hands the screen and its snapshot to onSeen, the samples plan validate checks', async () => {
+  const { run, ctx } = setup({
+    inputs: ['phone'],
+    data: { phone: PHONE },
+    screens: { home: { normal: [CASE_HOME_LOGIN] }, login_phone: { normal: [CASE_LOGIN_METHOD] } },
+  });
+  const seen = [];
+  ctx.onSeen = (screen, snapshot) => seen.push([screen, Array.isArray(snapshot && snapshot.nodes)]);
+  const result = await run([{ at: 'core/home', to: 'core/login_method' }]);
+  assert.equal(result.status, 'pass');
+  assert.deepEqual(seen, [['core/login_method', true]], 'only the screen a leg arrived on, once');
+});

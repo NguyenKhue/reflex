@@ -117,6 +117,10 @@ Thiếu cột data thì lấy lần lượt từ `{env:VAR}`, `.env` (`REFLEX_TE
    - Mini app mới thì thêm `screens/<app>/<miniapp>/_miniapp/context.md`.
    - Kiểm tra: `reflex screen identify --app <key> --serial <s>` phải ra đúng màn đang đứng.
 5. `reflex plan validate plans/<app>/<slug>.plan.md`, sửa tới khi ok.
+   Validate còn so `identify` với các màn thật mà run trên máy này từng tới (`.agentic/seen.json`): cảnh báo khi một
+   màn thật bị nhận thành màn khác hoặc hoà giữa hai màn (thêm `noneText` / `identify` cụ thể hơn), khi copy đổi làm
+   `identify` không còn khớp, và khi plan nhắm tới màn chưa run nào tới (màn không có trong app, hoặc `identify` chưa
+   được kiểm). Đọc kỹ các cảnh báo này trước khi chạy.
 6. `reflex run plans/<app>/<slug>.plan.md --serial <s> --screenshots fail --json` rồi đọc dòng
    `REFLEX_JSON`. Exit: `0` pass, `1` fail/blocked/error/invalid, `3` needs_agent.
    Cả thư mục: `reflex run plans/<app>/ --serial <s> [--match <chữ trong tên file>]` chạy mọi `*.plan.md`
