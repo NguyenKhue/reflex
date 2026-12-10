@@ -9,6 +9,47 @@ inputs: []
 options: { legTimeoutMs: 180000, stepTimeoutMs: 90000 }
 start: { launch: relaunch }
 flow:
+  # A run that lost its device before its teardown leaves "Reflex test" saved: the player then opens on
+  # it and says Saved, and leg "player/main → player/save" finds no Save. Clean before as well as after.
+  - &clean_leftover_mix
+    at: main/listen
+    to: main/listen
+    steps:
+      - { tool: wait_text, args: { text: ["LIBRARY", "THƯ VIỆN"], exact: true, timeout: 15000 } }
+      # The test ad's validator pops up a few seconds after Listen renders; met mid-scroll it stops the
+      # capture on a screen nothing can name (2026-12-10). Wait for it and close it first.
+      - { tool: tap_if_present_text, args: { text: "Dismiss", exact: true, timeout: 6000 } }
+      # Two pages reach "Your mixes" under the hero and the library; each page costs ~13 s on the M21.
+      - { tool: capture_texts, args: { pattern: "^Reflex test$", pages: 2, direction: down, required: false }, saveAs: leftover }
+      # The delete of the last flow leg, from a fresh Listen (the capture above scrolled past the row).
+      - tool: launch_app
+        args: { package: dev.lowtide.clamtone, relaunch: true }
+        when: { value: "{leftover}", match: "Reflex test" }
+      - tool: wait_text
+        args: { text: ["LIBRARY", "THƯ VIỆN"], exact: true, timeout: 15000 }
+        when: { value: "{leftover}", match: "Reflex test" }
+      - tool: scroll_to_text
+        args: { text: "Reflex test", exact: true, direction: down, maxSwipes: 6 }
+        when: { value: "{leftover}", match: "Reflex test" }
+      - tool: scroll
+        args: { direction: down }
+        when: { value: "{leftover}", match: "Reflex test" }
+      - tool: tap_if_present_text
+        args: { text: "Dismiss", exact: true, timeout: 6000 }
+        when: { value: "{leftover}", match: "Reflex test" }
+      - tool: swipe_within
+        args: { text: "Reflex test", exact: true, fx1: 0.95, fy1: 0.5, fx2: 0.0, fy2: 0.5, durationMs: 500, index: -1 }
+        when: { value: "{leftover}", match: "Reflex test" }
+      - tool: tap_if_present_text
+        args: { text: ["Delete", "Xoá"], exact: true, timeout: 3000 }
+        when: { value: "{leftover}", match: "Reflex test" }
+      # Gone, or the leg reports it: an at == to leg cannot tell a swallowed swipe from a delete.
+      - { tool: assert_absent, args: { text: "Reflex test", exact: true, timeout: 3000 } }
+      # Back to the top: with no saved mix the capture stops under the library on the ad and the packs,
+      # where nothing names Listen and the leg cannot tell it arrived. Scrolling back up from there did not
+      # move (the swipe starts on the native ad, 2026-12-10, M21): open Listen afresh instead.
+      - { tool: launch_app, args: { package: dev.lowtide.clamtone, relaunch: true } }
+      - { tool: wait_text, args: { text: ["LIBRARY", "THƯ VIỆN"], exact: true, timeout: 15000 } }
   - at: main/listen
     to: player/main
     steps:
@@ -110,6 +151,12 @@ flow:
       - { tool: scroll_to_text, args: { text: ["LIBRARY", "THƯ VIỆN"], exact: true, direction: up, maxSwipes: 8 } }
 verify:
   - { tool: assert_text, args: { text: ["LIBRARY", "THƯ VIỆN"], exact: true, timeout: 5000 } }
+# Whatever the verdict: a "Reflex test" mix left by a row that failed before its delete leg makes the next run
+# start with a mix in "Your mixes" (and the hero named after it). Delete it when it is there; do nothing when not.
+teardown:
+  launch: relaunch
+  flow:
+    - *clean_leftover_mix
 ---
 
 # ClamTone — a saved mix keeps its state (8502934, 068c88a, 85cdd83)
@@ -122,6 +169,7 @@ row in "Your mixes".
 Needs room for one more mix on the free plan (fewer than three saved). The swipe leg is the fragile one: its
 swipe runs across the mix's title, which spans most of the row.
 
-Found by this plan (2026-12-10, SM-M215F): with no saved mix, the Listen hero opens the player with no mix
-(`mixName = null`, "0 layers playing"); its Play then calls `play()` on an empty engine, which fails with
-"This sound can't play — the file may not have finished downloading". The plan plays from Listen first.
+Found by this plan (2026-12-10, SM-M215F): with no saved mix, the Listen hero opened the player with no mix
+(`mixName = null`, "0 layers playing"); its Play then called `play()` on an empty engine, which failed with
+"This sound can't play — the file may not have finished downloading". Fixed in ClamTone 88cb5d0 (tapping the hero
+with nothing playing now plays first); the plan still plays from Listen first.

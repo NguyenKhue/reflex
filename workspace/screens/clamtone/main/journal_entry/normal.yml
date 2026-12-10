@@ -1,5 +1,5 @@
 - to: main/journal
   intent: "Close without saving"
   steps:
-    - { tool: tap_text, args: { text: ["Close", "Đóng"], exact: true } }
-  status: draft
+    - { tool: tap_text, args: { text: [ "Close", "Đóng" ], exact: true } }
+  status: verified

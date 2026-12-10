@@ -1,13 +1,13 @@
 - to: matching/check
   intent: "Start sound matching"
   steps:
-    - { tool: tap_text, args: { text: ["Start", "Bắt đầu"], exact: true } }
+    - { tool: tap_text, args: { text: [ "Start", "Bắt đầu" ], exact: true } }
     # No headphones: since 578861d the app asks for them first. Measuring without them is fine for a plan.
-    - { tool: tap_if_present_text, args: { text: ["Measure anyway", "Vẫn đo"], exact: true, timeout: 3000 } }
-  status: draft
+    - { tool: tap_if_present_text, args: { text: [ "Measure anyway", "Vẫn đo" ], exact: true, timeout: 3000 } }
+  status: verified
 
 - to: matching/headphones_needed
   intent: "Press Start with no headphones plugged in: the app asks for them first (578861d)"
   steps:
-    - { tool: tap_text, args: { text: ["Start", "Bắt đầu"], exact: true } }
+    - { tool: tap_text, args: { text: [ "Start", "Bắt đầu" ], exact: true } }
   status: draft

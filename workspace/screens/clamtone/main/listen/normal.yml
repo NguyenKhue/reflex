@@ -20,7 +20,7 @@
   intent: "Open the player from the now-playing card (its second line counts the layers)"
   steps:
     - { tool: tap_text, args: { text: [ "layer", "lớp" ] } }
-  status: verified
+  status: learned
 
 - to: main/headphone_prompt
   intent: "Press Play with no headphones plugged in (Check headphones when starting is on)"
@@ -33,4 +33,4 @@
   steps:
     - { tool: scroll_to_text, args: { text: "Rainforest", direction: down, maxSwipes: 8 } }
     - { tool: tap_text, args: { text: "Rainforest" } }
-  status: draft
+  status: verified
