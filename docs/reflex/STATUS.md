@@ -57,7 +57,7 @@ Phase 1 — contracts and registry. Plan: `docs/superpowers/plans/2026-10-05-pha
 
 ## Next
 **All five phases are done (2026-10-06).** The roadmap is complete; what is left is a short list, none of it blocking:
-1. **Your decisions** (below): share or keep personal; `git init`; licence.
+1. **Your decisions** (below): share or keep personal (licence: Apache-2.0, chosen 2026-12-11).
 2. **Prove what is unproven** (see `CONTRACTS.md`): (real agent through `reflex supervise`: done 2026-10-06, see SUPERVISION.md); wire `reporter` plugins into runs or drop the kind; implement the `extractor` behind its contract or remove it; a second `decider`.
 3. **Generalise what is still Acme-shaped:** Vietnamese step labels in `report.js`, the `phone`/`password`/`pin` assumption in `account`.
 4. **Known issue:** the agent-device daemon timeout on the emulator (`SUPERVISION.md`, bounded retry in place); `screen capture --launch`; extend `ERROR_HINTS`; share one flow-test harness.
@@ -71,7 +71,7 @@ no git; agent never enters credentials; second real app before freezing contract
 ## Open questions for the user
 - Share the project or keep it personal? (D8: personal until you say; `SHARING.md` has the checklist.)
 - `git init` a fresh repository (no history)? Only after a clean scan (D9). Without git, review relies on baseline copies + `diff -ru`.
-- Licence (none chosen) and the npm name `reflex-test` (free on 2026-10-05; re-check before publishing).
+- Licence: Apache-2.0 (decided 2026-12-11). The npm name `reflex-test` (free on 2026-10-05; re-check before publishing).
 - A third app with a login and an OTP, to learn what `account` and `otp` should really look like (the Settings app needed neither).
 
 ## Test baseline
