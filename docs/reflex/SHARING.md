@@ -24,11 +24,11 @@ Add your own rules in a `hygiene.rules.json` (a rule is `{ id, description, rege
 ## 3. History
 There is no git history by design (D5/D9). `git init` only AFTER a clean scan; make the first commit from a tree you have read. `.gitignore` already ignores `node_modules/`, `.env`, `reports/` and media; confirm with `git status` that no `.env` or `reports/` content is staged.
 
-## 4. Licence and packaging (not decided)
-- **No licence is chosen.** Choose one before publishing; without it nobody may legally reuse the code. Check the licences and terms of what you depend on: `@modelcontextprotocol/sdk`, `js-yaml`, `yaml`, `agent-device`, and `@typesafe-ai/sdk`
+## 4. Licence and packaging
+- **Licence: Apache-2.0** (chosen 2026-12-11): `LICENSE`, `NOTICE`, `"license"` in `reflex/package.json`. Before publishing, check the licences and terms of what you depend on: `@modelcontextprotocol/sdk`, `js-yaml`, `yaml`, `agent-device`, and `@typesafe-ai/sdk`
   (an optional, vendor-run service: using Jev needs the user's own TypeSafe key; say so in the README).
 - `reflex/package.json` is `"private": true`. To publish: set it to false, re-check that the name `reflex-test` is still free on npm, add a `files` whitelist, and inspect `npm pack --dry-run --prefix reflex`.
 - Run, in order: `npm test --prefix reflex`, `npm run typecheck --prefix reflex`, `npm run hygiene --prefix reflex`, then update `CHANGELOG.md` and bump the version together (`VERSIONING.md`).
 
 ## 5. Things you still have to do yourself
-Pick the licence; decide what is shared (section 2); write a README for strangers; test a fresh checkout on a clean machine (`npm ci`, `npm test`, `reflex version`) and one real run on a device you do not own.
+Decide what is shared (section 2); write a README for strangers; test a fresh checkout on a clean machine (`npm ci`, `npm test`, `reflex version`) and one real run on a device you do not own.

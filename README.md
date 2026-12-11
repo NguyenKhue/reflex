@@ -169,4 +169,4 @@ contracts (`device`, `decider`, `account`, `otp`, `reporter`, `extractor`) are v
 
 ## Licence
 
-No licence has been chosen yet, so by default all rights are reserved. Add one before reusing or redistributing the code.
+Licensed under the [Apache License, Version 2.0](LICENSE). Copyright 2026 Nguyễn Khuê; see [`NOTICE`](NOTICE).

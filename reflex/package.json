@@ -2,6 +2,7 @@
   "name": "reflex-test",
   "version": "0.5.0",
   "description": "Run agent-authored mobile app test plans on agent-device; a decider (Jev today) is the per-step fallback and its choices are learned.",
+  "license": "Apache-2.0",
   "private": true,
   "type": "commonjs",
   "bin": {
