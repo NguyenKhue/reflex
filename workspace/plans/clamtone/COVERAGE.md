@@ -69,6 +69,13 @@ the alarm (`--skip checkin,reminder`).
   silent `leader` the engine follows, so a play/pause toggle stops the whole mix; media3 then asks for audio focus.
   Not known: who sends it (system_server only relays it). In those runs the plan had first tapped a stale Pause on Now
   listening, which cold-started the process 9 s before; by hand (no stale Pause first) Play was never undone.
+  Reproduced by hand (23:44): with the widgets left showing Pause by a process that died while playing, tap Pause on
+  Now listening (a `PauseAction` broadcast cold-starts the process), wait 9 s, tap Play on Quick play: the same
+  `MEDIA_BUTTON` PendingIntent (`0x8c5f9cf`) arrives 0.7 s after `PLAY_LAST`; that time 2 players kept playing (3
+  before: the silent leader looks paused). The engine sends no media key itself (`AudioEngine.android.kt`), so the
+  sender is outside the app, most likely One UI's media controls reacting to the new session.
+- **Widgets keep showing Pause after the process dies while playing** (M21): nothing redraws them when the process is
+  killed (force-stop, crash), so they say LISTENING / Pause with no sound until the next refresh.
 
 - **Delete for good did not start over at the welcome** (`you_delete_everything`, both devices, 2026-12-16 on
   `develop` 8d14f98): the M21 landed on the guide (GE-00), the emulator on ON-05b "Starting point" with its preview
