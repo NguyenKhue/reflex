@@ -74,8 +74,13 @@ the alarm (`--skip checkin,reminder`).
   `MEDIA_BUTTON` PendingIntent (`0x8c5f9cf`) arrives 0.7 s after `PLAY_LAST`; that time 2 players kept playing (3
   before: the silent leader looks paused). The engine sends no media key itself (`AudioEngine.android.kt`), so the
   sender is outside the app, most likely One UI's media controls reacting to the new session.
-- **Widgets keep showing Pause after the process dies while playing** (M21): nothing redraws them when the process is
-  killed (force-stop, crash), so they say LISTENING / Pause with no sound until the next refresh.
+- **Widgets kept showing Pause after the process died while playing** (M21): `WidgetSync` dropped the snapshot's first
+  value, so a restarted process never put them back. Fixed on `khue_develop` (the first value is pushed too).
+- `widgets_home` on the M21 (One UI) needed reflex and plan work, none of it an app bug: `within` takes One UI's
+  "<name>. <hint>" labels and keeps only outermost containers (the Vietnamese Now listening widget is named like its
+  header); `system_scroll_to_text` comes back the other way (One UI's Home returns to the last page); the plan swipes
+  to Bedtime on another page, skips the tile when Android 12 left it out of the tray, and closes the app-open TEST ad
+  by its "Continue to app". Passes 2/2 on the M21 (2026-12-17).
 
 - **Delete for good did not start over at the welcome** (`you_delete_everything`, both devices, 2026-12-16 on
   `develop` 8d14f98): the M21 landed on the guide (GE-00), the emulator on ON-05b "Starting point" with its preview

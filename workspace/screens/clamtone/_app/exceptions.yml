@@ -23,6 +23,21 @@
   do: { tap: "Dismiss" }
   status: verified
 
+# Debug builds only: the app-open TEST ad (label "Test Ad", Google's test unit) shown when the app comes back to the
+# foreground (a widget opening the journal). "Continue to app" is the ad's own close control, not a tap on the ad.
+- id: admob_app_open_test_ad
+  when: { allText: [ "Test Ad", "Continue to app" ] }
+  do: { tap: "Continue to app" }
+  status: draft
+  confidence: null
+  learnedFrom: null
+- id: admob_app_open_test_ad_vi
+  when: { allText: [ "Test Ad", "Tiếp tục đến ứng dụng" ] }
+  do: { tap: "Tiếp tục đến ứng dụng" }
+  status: draft
+  confidence: null
+  learnedFrom: null
+
 # v7 NT-01: after the first listening session (7 min) the app asks once which reminders to turn on.
 # "Later" closes it without turning anything on; "Turn on reminders" would raise Android's permission dialog.
 - id: notification_prime

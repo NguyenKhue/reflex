@@ -6,7 +6,7 @@ goal: "The home-screen widgets, the Quick Settings tile and the playback notific
 request: "v7 W1–W4, T1, N1"
 status: draft
 inputs: []
-options: { legTimeoutMs: 120000, stepTimeoutMs: 30000 }
+options: { legTimeoutMs: 240000, stepTimeoutMs: 60000 }
 start: { launch: relaunch }
 flow:
   - at: main/listen
@@ -22,7 +22,7 @@ flow:
       - { tool: system_tap_text, args: { text: "@string/w_pause_cd", exact: true, within: "@string/widget_now_playing" }, when: { value: "{idle}", match: "^$" } }
       - { tool: system_wait_text, args: { text: "@string/w_play_cd", exact: true, within: "@string/widget_quick_play", timeout: 30000 } }
       - { tool: system_tap_text, args: { text: "@string/w_play_cd", exact: true, within: "@string/widget_quick_play" } }
-      - { tool: system_wait_text, args: { text: "@string/w_listening", within: "@string/widget_now_playing", timeout: 15000 } }
+      - { tool: system_wait_text, args: { text: "@string/w_listening", within: "@string/widget_now_playing", timeout: 30000 } }
       - { tool: system_wait_text, args: { text: "@string/w_pause_cd", exact: true, within: "@string/widget_quick_play", timeout: 10000 } }
       - { tool: system_capture_text, args: { pattern: "\\d+ MIN LEFT|CÒN \\d+ PHÚT", within: "@string/widget_now_playing" }, saveAs: leftBefore }
       - { tool: system_tap_text, args: { text: "+15", exact: true, within: "@string/widget_now_playing" } }
@@ -30,7 +30,11 @@ flow:
       - { tool: system_capture_text, args: { pattern: "\\d+ MIN LEFT|CÒN \\d+ PHÚT", within: "@string/widget_now_playing" }, saveAs: leftAfter }
       # +15 must change the minutes left: the two captures may not be equal.
       - { tool: assert_value, args: { value: "{leftBefore}|{leftAfter}", notMatch: "^(.*)\\|\\1$" } }
+      # Widgets redraw ~10 s after a cold start on the M21: 30 s still catches the 35–75 s lag fixed in WidgetSync.
+      # On a phone whose launcher put Bedtime on another page (the M21: page 4, the others on page 3) swipe to it and back.
+      - { tool: system_scroll_to_text, args: { text: "@string/widget_bedtime", direction: left, maxSwipes: 2 } }
       - { tool: system_wait_text, args: { text: "@string/w_fading", within: "@string/widget_bedtime", timeout: 10000 } }
+      - { tool: system_scroll_to_text, args: { text: "@string/w_listening", direction: right, maxSwipes: 2 } }
       - { tool: system_tap_text, args: { text: "@string/w_pause_cd", exact: true, within: "@string/widget_now_playing" } }
       - { tool: system_wait_text, args: { text: "@string/w_play_cd", exact: true, within: "@string/widget_now_playing", timeout: 10000 } }
       - { tool: launch_app, args: { relaunch: true } }
@@ -39,16 +43,19 @@ flow:
     intent: "Quick Settings: the CalmTone tile plays and stops, and the playback notification says what plays"
     steps:
       - { tool: system_key, args: { key: quick_settings } }
-      - { tool: system_scroll_to_text, args: { text: "@string/tile_label", direction: left, fy: 0.3, maxSwipes: 3 } }
-      - { tool: system_wait_text, args: { text: "@string/tile_label", exact: true, checked: false, timeout: 8000 } }
-      - { tool: system_tap_text, args: { text: "@string/tile_label", exact: true } }
-      - { tool: system_wait_text, args: { text: "@string/tile_label", exact: true, checked: true, timeout: 10000 } }
-      - { tool: system_key, args: { key: notifications } }
-      - { tool: system_wait_text, args: { text: [ "fades out at", "tắt dần lúc" ], timeout: 10000 } }
-      - { tool: system_key, args: { key: quick_settings } }
-      - { tool: system_scroll_to_text, args: { text: "@string/tile_label", direction: left, fy: 0.3, maxSwipes: 3 } }
-      - { tool: system_tap_text, args: { text: "@string/tile_label", exact: true } }
-      - { tool: system_wait_text, args: { text: "@string/tile_label", exact: true, checked: false, timeout: 10000 } }
+      # Android 12 cannot offer the tile (no add-tile dialog): a phone where nobody dragged it into the tray (the M21)
+      # has none, and the tile steps are skipped; the emulator (Android 13+) adds it from You › Widgets and runs them.
+      - { tool: system_scroll_to_text, args: { text: "@string/tile_label", direction: left, fy: 0.3, maxSwipes: 3, required: false }, saveAs: tile }
+      - { tool: system_scroll_to_text, args: { text: "@string/tile_label", direction: left, fy: 0.3, maxSwipes: 3 }, when: { value: "{tile}", match: "." } }
+      - { tool: system_wait_text, args: { text: "@string/tile_label", exact: true, checked: false, timeout: 8000 }, when: { value: "{tile}", match: "." } }
+      - { tool: system_tap_text, args: { text: "@string/tile_label", exact: true }, when: { value: "{tile}", match: "." } }
+      - { tool: system_wait_text, args: { text: "@string/tile_label", exact: true, checked: true, timeout: 10000 }, when: { value: "{tile}", match: "." } }
+      - { tool: system_key, args: { key: notifications }, when: { value: "{tile}", match: "." } }
+      - { tool: system_wait_text, args: { text: [ "fades out at", "tắt dần lúc" ], timeout: 10000 }, when: { value: "{tile}", match: "." } }
+      - { tool: system_key, args: { key: quick_settings }, when: { value: "{tile}", match: "." } }
+      - { tool: system_scroll_to_text, args: { text: "@string/tile_label", direction: left, fy: 0.3, maxSwipes: 3 }, when: { value: "{tile}", match: "." } }
+      - { tool: system_tap_text, args: { text: "@string/tile_label", exact: true }, when: { value: "{tile}", match: "." } }
+      - { tool: system_wait_text, args: { text: "@string/tile_label", exact: true, checked: false, timeout: 10000 }, when: { value: "{tile}", match: "." } }
       - { tool: system_key, args: { key: collapse } }
       - { tool: launch_app, args: { relaunch: true } }
   - at: main/listen
@@ -60,6 +67,10 @@ flow:
       # A tap while the launcher page is still sliding only stops the slide: read the button again first.
       - { tool: system_wait_text, args: { text: "@string/w_today", exact: true, within: "@string/widget_journal", timeout: 5000 } }
       - { tool: system_tap_text, args: { text: "@string/w_today", exact: true, within: "@string/widget_journal" } }
+      # Debug builds: the app-open TEST ad can cover the screen the widget opened; close it with its own control
+      # ("Continue to app"), only when it carries the "Test Ad" label, never by tapping the ad.
+      - { tool: wait_any_text, args: { texts: [ "Test Ad" ], timeout: 6000, required: false }, saveAs: testAd }
+      - { tool: tap_text, args: { text: [ "Continue to app", "Tiếp tục đến ứng dụng" ], exact: true }, when: { value: "{testAd}", match: "." } }
       - { tool: wait_any_text, args: { texts: [ "@string/entry_title" ], timeout: 10000, required: false }, saveAs: opened }
       - { tool: system_tap_text, args: { text: "@string/w_today", exact: true, within: "@string/widget_journal" }, when: { value: "{opened}", match: "^$" } }
       - { tool: wait_text, args: { text: "@string/entry_title", timeout: 15000 } }

@@ -91,6 +91,16 @@ test('within also takes a One UI widget label: the name, a full stop, then a hin
   assert.deepEqual(taps[1], { x: 414, y: 752 }, 'not the button under "Phát nhanh hơn": only a full stop ends the name');
 });
 
+test('within keeps a header that reads like the widget name ("ĐANG NGHE" inside "Đang nghe")', async () => {
+  const screen = [
+    node({ 'content-desc': 'Đang nghe. Chạm hai lần và kéo để di chuyển.', bounds: '[39,881][1041,1593]', package: 'com.sec.android.app.launcher' }),
+    node({ text: 'ĐANG NGHE', bounds: '[161,932][341,976]' }),
+    node({ text: 'CÒN 44 PHÚT', bounds: '[765,932][985,976]' }),
+  ].join('\n');
+  const { session } = sessionWith([screen]);
+  assert.equal((await session.system_wait_text({ text: ['LISTENING', 'ĐANG NGHE'], within: ['Now listening', 'Đang nghe'], timeout: 5 })).found, true);
+});
+
 test('system_wait_text sees System UI and can require a switch-like node to be on or off', async () => {
   const { session } = sessionWith([HOME]);
   assert.equal((await session.system_wait_text({ text: 'calmtone', timeout: 5 })).found, true, 'folded, and System UI is not ignored');
@@ -155,7 +165,12 @@ test('system_scroll_to_text swipes across the screen until the text shows, then 
   const { session: none, swipes: tried } = sessionWith([node({ text: 'Phone' })]);
   const result = await none.system_scroll_to_text({ text: 'QUICK PLAY', direction: 'left', maxSwipes: 2, fy: 0.3 });
   assert.equal(result.ok, false);
-  assert.deepEqual(tried, [['left', 0.3], ['left', 0.3]]);
+  assert.deepEqual(tried, [['left', 0.3], ['left', 0.3], ['right', 0.3], ['right', 0.3], ['right', 0.3], ['right', 0.3]], 'then back the other way');
+  // One UI's Home returns to the page last seen: the widget may be on the other side.
+  // Three reads on the way out (before each swipe and at the last page), one more before the first swipe back.
+  const back = sessionWith([node({ text: 'Phone' }), node({ text: 'Phone' }), node({ text: 'Phone' }), node({ text: 'Phone' }), HOME]);
+  assert.equal((await back.session.system_scroll_to_text({ text: 'QUICK PLAY', direction: 'left', maxSwipes: 2 })).found, true);
+  assert.deepEqual(back.swipes.map(([way]) => way), ['left', 'left', 'right']);
   const probe = sessionWith([node({ text: 'Phone' })]).session;
   assert.deepEqual(await probe.system_scroll_to_text({ text: 'QUICK PLAY', maxSwipes: 1, required: false }), { ok: true, found: true, value: '' });
 });

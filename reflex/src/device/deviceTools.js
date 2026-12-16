@@ -137,11 +137,15 @@ function insideBox(snapshot, nodes, within) {
       ...findNodes(snapshot, { text: name, exact: false }).filter((node) => named(node, name)),
     ])
     .filter((node) => node.rect).map((node) => node.rect);
+  // Keep only the outermost boxes: in Vietnamese the Now listening widget is named "Đang nghe" and its header reads
+  // "ĐANG NGHE", so the header is both a match and a would-be container, and must not be dropped as one.
+  const inside = (a, b) => a !== b && a.x >= b.x && a.y >= b.y && a.x + a.width <= b.x + b.width && a.y + a.height <= b.y + b.height;
+  const outer = boxes.filter((box) => !boxes.some((other) => inside(box, other)));
   return nodes.filter((node) => {
-    if (!node.rect || boxes.includes(node.rect)) return false;
+    if (!node.rect || outer.includes(node.rect)) return false;
     const x = node.rect.x + node.rect.width / 2;
     const y = node.rect.y + node.rect.height / 2;
-    return boxes.some((rect) => x >= rect.x && x <= rect.x + rect.width && y >= rect.y && y <= rect.y + rect.height);
+    return outer.some((rect) => x >= rect.x && x <= rect.x + rect.width && y >= rect.y && y <= rect.y + rect.height);
   });
 }
 
@@ -768,16 +772,22 @@ function createDeviceSession({ backend, jev = null, reportDir, appDefaults = {},
       if (typeof backend.systemSwipe !== 'function') return { ok: false, error: 'this device backend cannot swipe outside the app' };
       const max = Math.max(0, Number(maxSwipes) || 0);
       return attempt(async () => {
-        for (let swipe = 0; swipe <= max; swipe += 1) {
-          const { nodes } = await waitSystem({ text, timeout: 0 });
-          if (nodes.length) return { ok: true, found: true, label: nodes[0].text, value: nodes[0].text };
-          if (swipe === max) break;
-          await backend.systemSwipe(direction, { fy });
-          await sleep(600);
+        // A launcher's Home goes back to the page last seen (One UI), not the first one: when the pages run out
+        // in the asked direction, come back the other way, as far again plus the pages already crossed.
+        const opposite = { left: 'right', right: 'left', up: 'down', down: 'up' }[direction];
+        const passes = opposite ? [[direction, max], [opposite, max * 2]] : [[direction, max]];
+        for (const [way, swipes] of passes) {
+          for (let swipe = 0; swipe <= swipes; swipe += 1) {
+            const { nodes } = await waitSystem({ text, timeout: 0 });
+            if (nodes.length) return { ok: true, found: true, label: nodes[0].text, value: nodes[0].text };
+            if (swipe === swipes) break;
+            await backend.systemSwipe(way, { fy });
+            await sleep(600);
+          }
         }
         // Not required: a probe (is the widget already on a home page?) whose empty value a later `when` reads.
         if (!required) return { ok: true, found: true, value: '' };
-        return { ok: false, found: false, error: `no element with text "${text}" in any window after ${max} swipes` };
+        return { ok: false, found: false, error: `no element with text "${text}" in any window after ${max} swipes each way` };
       });
     },
 
