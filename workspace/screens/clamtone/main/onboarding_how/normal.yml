@@ -1,0 +1,5 @@
+- to: main/onboarding_offer
+  intent: "Continue to the measuring offer"
+  steps:
+    - { tool: tap_text, args: { text: [ "Continue", "Tiếp tục" ], exact: true } }
+  status: verified

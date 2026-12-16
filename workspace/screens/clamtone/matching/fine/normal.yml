@@ -1,0 +1,5 @@
+- to: matching/profile
+  intent: "Save the tone"
+  steps:
+    - { tool: tap_text, args: { text: [ "That’s it, save", "Đúng rồi, lưu" ], exact: true } }
+  status: verified

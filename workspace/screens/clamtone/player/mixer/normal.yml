@@ -1,0 +1,5 @@
+- to: player/main
+  intent: "Back to the player"
+  steps:
+    - { tool: back, args: {} }
+  status: verified

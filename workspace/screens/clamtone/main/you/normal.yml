@@ -1,0 +1,65 @@
+- to: main/safety
+  intent: "Open Safe listening"
+  steps:
+    - { tool: tap_text, args: { text: [ "Safe listening", "Nghe an toàn" ] } }
+  status: verified
+
+- to: main/notifications
+  intent: "Open Notifications"
+  steps:
+    - { tool: tap_text, args: { text: [ "Notifications", "Thông báo" ] } }
+  status: verified
+
+- to: main/widgets
+  intent: "Open Widgets and shortcuts"
+  steps:
+    - { tool: tap_text, args: { text: [ "Widgets and shortcuts", "Widget và lối tắt" ] } }
+  status: verified
+
+- to: main/language
+  intent: "Open Language"
+  steps:
+    - { tool: tap_text, args: { text: [ "Language", "Ngôn ngữ" ] } }
+  status: verified
+
+- to: main/help
+  intent: "Open Help"
+  steps:
+    - { tool: tap_text, args: { text: [ "Help", "Trợ giúp" ] } }
+  status: verified
+
+- to: paywall/main
+  intent: "Open Premium"
+  steps:
+    - { tool: tap_text, args: { text: [ "Premium", "Gói Premium" ] } }
+  status: verified
+
+- to: main/profile
+  intent: "Open the sound profile (after a tone was saved)"
+  steps:
+    - { tool: tap_text, args: { text: [ "Sound profile", "Hồ sơ âm" ] } }
+  status: verified
+
+- to: matching/intro
+  intent: "Measure the tone from the sound profile row (no tone saved yet)"
+  steps:
+    - { tool: tap_text, args: { text: [ "Sound profile", "Hồ sơ âm" ] } }
+  status: verified
+
+- to: main/listen
+  intent: "Open the Listen tab"
+  steps:
+    - { tool: tap_text, args: { text: [ "Listen", "Nghe" ], exact: true } }
+  status: verified
+
+- to: main/sleep
+  intent: "Open the Sleep tab"
+  steps:
+    - { tool: tap_text, args: { text: [ "Sleep", "Ngủ" ], exact: true } }
+  status: draft
+
+- to: main/journal
+  intent: "Open the Journal tab"
+  steps:
+    - { tool: tap_text, args: { text: [ "Journal", "Nhật ký" ], exact: true } }
+  status: draft

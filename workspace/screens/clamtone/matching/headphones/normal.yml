@@ -1,0 +1,5 @@
+- to: matching/check
+  intent: "Measure anyway"
+  steps:
+    - { tool: tap_text, args: { text: [ "Measure anyway", "Vẫn đo" ], exact: true } }
+  status: verified

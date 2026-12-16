@@ -1,0 +1,5 @@
+- to: matching/headphones
+  intent: "Start measuring, with no headphones plugged in"
+  steps:
+    - { tool: tap_text, args: { text: [ "Start", "Bắt đầu" ], exact: true } }
+  status: verified

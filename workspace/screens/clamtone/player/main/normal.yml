@@ -1,0 +1,17 @@
+- to: player/mixer
+  intent: "Open the Mixer"
+  steps:
+    - { tool: tap_text, args: { text: [ "Mixer" ], exact: true } }
+  status: verified
+
+- to: player/timer
+  intent: "Open the turn-off timer sheet"
+  steps:
+    - { tool: tap_text, args: { text: [ "Timer", "Hẹn giờ" ], exact: true } }
+  status: verified
+
+- to: main/listen
+  intent: "Minimise the player"
+  steps:
+    - { tool: tap_text, args: { text: [ "Minimise the player", "Thu nhỏ trình phát" ], exact: true } }
+  status: verified

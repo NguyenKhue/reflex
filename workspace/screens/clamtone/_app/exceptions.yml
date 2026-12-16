@@ -17,8 +17,25 @@
   learnedFrom: null
 
 # The Google Mobile Ads SDK's own overlay over a TEST native ad ("No implementation issues found"). Dismiss
-# only closes the validator, it is not a tap on the ad. It covers the rows under the ad (Your mixes).
+# only closes the validator, it is not a tap on the ad. It covers the rows under the ad (Sound packs in v7).
 - id: admob_native_validator
   when: { allText: [ "AdMob native ad validator", "Dismiss" ] }
   do: { tap: "Dismiss" }
   status: verified
+
+# v7 NT-01: after the first listening session (7 min) the app asks once which reminders to turn on.
+# "Later" closes it without turning anything on; "Turn on reminders" would raise Android's permission dialog.
+- id: notification_prime
+  when: { anyText: ["Want CalmTone to remind you at the right moment?", "Để CalmTone nhắc bạn đúng lúc cần?"] }
+  do: { tap: "Later" }
+  status: draft
+  confidence: null
+  learnedFrom: null
+
+# v7 HM-02b: after 20 minutes of listening the player asks how it feels. Close dismisses it without an answer.
+- id: listening_checkin
+  when: { anyText: ["How does it feel right now?", "Lúc này thấy dễ chịu không?"] }
+  do: { tap: "Close" }
+  status: draft
+  confidence: null
+  learnedFrom: null

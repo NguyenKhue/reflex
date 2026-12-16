@@ -1,0 +1,5 @@
+- to: player/main
+  intent: "Close the sheet without a change"
+  steps:
+    - { tool: back, args: {} }
+  status: verified

@@ -1,0 +1,5 @@
+- to: main/onboarding_profile
+  intent: "The first tone is close"
+  steps:
+    - { tool: tap_text, args: { text: [ "Yes, close", "Có, gần giống" ], exact: true } }
+  status: verified

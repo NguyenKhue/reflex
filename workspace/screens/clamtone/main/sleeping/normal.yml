@@ -1,0 +1,5 @@
+- to: main/sleep
+  intent: "Hold to unlock"
+  steps:
+    - { tool: long_press_text, args: { text: [ "Hold for 2 seconds to unlock", "Giữ 2 giây để mở khoá" ], exact: true, holdMs: 2600 } }
+  status: verified

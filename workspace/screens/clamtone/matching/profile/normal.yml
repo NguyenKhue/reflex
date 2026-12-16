@@ -1,0 +1,5 @@
+- to: main/you
+  intent: "Save and play (measuring started from You)"
+  steps:
+    - { tool: tap_text, args: { text: [ "Save and play My sound", "Lưu và nghe Âm của tôi" ], exact: true } }
+  status: verified

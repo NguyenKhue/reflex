@@ -1,0 +1,5 @@
+- to: main/you
+  intent: "Close Premium"
+  steps:
+    - { tool: tap_text, args: { text: [ "Close", "Đóng" ], exact: true } }
+  status: verified

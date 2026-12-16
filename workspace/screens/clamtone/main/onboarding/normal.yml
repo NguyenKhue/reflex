@@ -1,0 +1,5 @@
+- to: main/onboarding_goals
+  intent: "Start onboarding"
+  steps:
+    - { tool: tap_text, args: { text: [ "Get started", "Bắt đầu" ], exact: true } }
+  status: verified

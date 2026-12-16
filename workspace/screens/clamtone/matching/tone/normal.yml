@@ -1,0 +1,5 @@
+- to: matching/fine
+  intent: "The first tone matches"
+  steps:
+    - { tool: tap_text, args: { text: [ "Yes", "Có" ], exact: true } }
+  status: verified

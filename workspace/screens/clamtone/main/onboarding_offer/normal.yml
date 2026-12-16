@@ -1,0 +1,11 @@
+- to: main/onboarding_default
+  intent: "Skip measuring for now"
+  steps:
+    - { tool: tap_text, args: { text: [ "Later", "Để sau" ], exact: true } }
+  status: verified
+
+- to: main/onboarding_setup
+  intent: "Measure now (the quick two-step measurement)"
+  steps:
+    - { tool: tap_text, args: { text: [ "Measure now (30 seconds)", "Đo ngay (30 giây)" ], exact: true } }
+  status: verified

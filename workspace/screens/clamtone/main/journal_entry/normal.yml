@@ -1,0 +1,5 @@
+- to: main/journal
+  intent: "Leave without saving"
+  steps:
+    - { tool: back, args: {} }
+  status: verified

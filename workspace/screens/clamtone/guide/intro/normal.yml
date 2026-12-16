@@ -1,0 +1,11 @@
+- to: main/listen
+  intent: "Skip the guide"
+  steps:
+    - { tool: tap_text, args: { text: [ "Skip, go to the app", "Bỏ qua, vào app" ], exact: true } }
+  status: verified
+
+- to: guide/step
+  intent: "Start the guide"
+  steps:
+    - { tool: tap_text, args: { text: [ "Start", "Bắt đầu" ], exact: true } }
+  status: draft

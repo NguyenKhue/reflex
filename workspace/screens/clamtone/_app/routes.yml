@@ -1,1 +1,2 @@
-[]
+- path: [ player/main, main/journal, main/listen ]
+- path: [ player/main, main/you, main/listen ]

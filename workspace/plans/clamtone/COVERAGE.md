@@ -1,0 +1,87 @@
+# ClamTone v7 — what the plans cover
+
+Which plan checks which feature of ClamTone v7 (frame ids from `docs/v7/V7-HANDOFF.md` in the app repo), and what is
+deliberately left out. Run the whole set with `reflex run plans/clamtone/ --serial <device>`; on a phone without the
+CalmTone widgets on its home screen add `--skip widgets_home`. `checkin_20min` waits 20 minutes: run it on its own
+(`--match checkin`) and leave it out of the everyday run with `--skip checkin`; `reminder_unwind` waits 3–17 minutes for
+the alarm (`--skip checkin,reminder`).
+
+## Covered
+
+| Area | Feature | Plan | What it checks |
+|---|---|---|---|
+| First run | Onboarding with the quick measure (ON-01…05, SM-Q1/Q2) | `first_run_measure` | every step to Listen, a tone saved |
+| First run | Onboarding without measuring, default sound (ON-05b), guide skipped (GE-00) | `first_run_skip` | lands on Listen with "Find your tone" |
+| First run | First finished session → reminders prompt (NT-01), custom timer | `first_run_prime` | a 5-min timer runs out, "FIRST SESSION" prompt, Later closes it with no permission dialog |
+| Guide | Guide GE-01…04 from Help | `guide_replay` | the four steps and their end |
+| Listen | Four tabs | `tabs_tour` | each tab opens |
+| Listen | Mini player (ST-01b) | `mini_player` | shows on another tab, opens the player, pause |
+| Listen | Save a mix, Sleep's Sound picker, RECENT, swipe to delete; the free limit of three | `mix_limit_delete` | under the limit: saved → picked in Sleep → one night → in RECENT → Delete removes it and Sleep no longer names it; at the limit: "Save more with Premium" opens Premium, swipe → Cancel keeps the mix |
+| Player | Player, Mixer, timer sheet | `player_tour` | each opens and closes |
+| Player | Turn-off timer (ST-02) | `timer_set` | 30 min becomes "TIMER · 29:xx LEFT"; Turn off removes it |
+| Player | Mixer: locked 3rd layer, save sheet, default-mix switch | `mixer_save` | layer 3 opens Premium; the switch toggles; Cancel saves nothing |
+| Player | Check-in after 20 min of unbroken playback (HM-02b) | `checkin_20min` | the card shows once at 20 min, Better closes it, the sound keeps playing |
+| Packs | Packs list, free pack, previews | `pack_preview` | a 30-s preview plays and stops |
+| Packs | Filters (All / Nature / Focus) | `premium_gates` | Nature hides the noise pack, Focus shows only it |
+| Packs | Unlock a Premium pack for a day with an ad (SP-02, AD-01…03) | `pack_ad_unlock` | offer sheet → Google's test rewarded video → "… is yours for a day" → Listen now plays the five layers → the pack shows "Play the whole pack"; when already unlocked, the leg checks that state |
+| Premium | Entry points on the free plan (PW-01) | `premium_gates`, `premium_from_you`, `mixer_save`, `mix_limit_delete` | pack, PDF export, Measure again, Add another profile, Mixer layer, mix limit, You: each with its own title, Close returns |
+| Measure | Full measure from You (SM-01…05) | `measure_from_you` | tone saved, profile updated |
+| Profile | Sound profile page | `premium_gates` | "Listen to this profile" plays and stops |
+| Sleep | Sleep tab, a night, hold to unlock (SL-01/02) | `sleep_session` | starts, 2-s hold unlocks, stops |
+| Sleep | Smart Fade-out (Premium row) | `sleep_smart_fade` | on the free plan it opens Premium "Smart Fade-out / that fades as you fall asleep"; Close returns |
+| Journal | How is today, 30-day report (JR-02/03) | `journal_log` | an entry saved, the report opens |
+| You | Pages: Safe listening, Notifications, Widgets, Help | `you_pages` | each opens and returns |
+| You | Check headphones when starting, Reduce motion, High contrast | `you_settings` | switches change; with the check on, Play without headphones asks first and Cancel plays nothing |
+| You | Default volume, Default sleep timer, Fade in, Larger text (ST-01 SOUND, DISPLAY) | `you_defaults` | each picker's value stays after leaving; the timer sheet starts on the default sleep timer; Fade in toggles; text size 115 % then Follow the system |
+| You | Safe listening (YU-02), Notifications (NT-02) | `safety_notifications` | volume warning and weekly summary stay changed after leaving; Quiet hours sheet |
+| You | Time to unwind reminder at its time (NT-02, N2) | `reminder_unwind` | the time dial sets it 3–7 min ahead of the device clock; N2 "Time to unwind" shows in the shade at that time (the alarm is inexact, up to 10 min late); Play now starts the sound (the now-playing notification's Stop shows), Stop ends it; the teardown turns the reminder off |
+| You | Language | `language_switch` | Vietnamese, then back to the system language |
+| You | Delete account, Export my data | `you_data` | "Delete everything?" opens and Keep it closes it (never Delete for good); Export opens the share sheet "Save your data", Back closes it without sharing |
+| You | Delete for good (YO-01) | `you_delete_everything` | starts fresh, turns Weekly summary on, deletes for good; expects ON-01 and, after onboarding again, Weekly summary off. Passes on the emulator with the fix below (`khue_develop`, not yet on the M21); its teardown re-onboards so the plans after it run |
+| Widgets | Add from Widgets and shortcuts (WG-03) | `widgets_add` | each Add opens the launcher's pin dialog (Pixel "Add to home screen", Samsung "Thêm vào màn hình Chờ?") or the by-hand sheet; backed out, nothing added |
+| Widgets | Quick play, Now listening, Bedtime, 7-day journal (W1–W4) | `widgets_home` | Play from the widget, LISTENING and minutes left, +15 changes them, Pause, FADES OUT, Today opens How is today |
+| Tile | Quick Settings tile (T1) | `widgets_home` | off → on → off, its state is the tile's own |
+| Notification | Playback notification (N1) | `widgets_home` | "… fades out at …" while playing |
+
+## Not covered on a device, and why
+
+| Feature | Why not | What checks it instead |
+|---|---|---|
+| SL-03 morning screen | shows only between 04:00 and 14:59 on the morning after a night started 18:00–03:59; a run would have to change the device clock (a system setting) | `SleepViewModelsTest` (23 tests, 9 on the morning: the window, naps, after-midnight starts, seen/running/taken-back nights, summary, save, skip) — passed on `feature/v7-ui-refine` |
+| HM-01c offline state | not reachable on a device today: it shows when the saved-mix store fails to load, and that store is the local database (`ListenViewModel.observeMixes`), so turning the network off does not show it | `ListenViewModelTest.retry_after_a_failed_load_shows_the_library_once_it_arrives` (47 tests) — passed |
+| N3–N6 reminders at their time | N3 skips a day with a journal entry and the one-a-day cap defers it behind other reminders; N4 is due 30 days after a measurement, N5 on Sunday 19:00 (N2 is on a device: `reminder_unwind`) | `core:notifications` tests (58: policy, coordinator, Android scheduler, receivers) — passed |
+| Buying, restoring, Continue on Premium | a plan never buys | every entry point's title and Close |
+| Widget Pause on the M21 | the M21's home screen has no ClamTone widgets and the plans do not add any | `widgets_home` on the emulator |
+| iOS | the plans and the `system_*` tools are Android-only | — |
+
+## Found by these plans
+
+- **Delete for good did not start over at the welcome** (`you_delete_everything`, both devices, 2026-12-16 on
+  `develop` 8d14f98): the M21 landed on the guide (GE-00), the emulator on ON-05b "Starting point" with its preview
+  playing. Two causes. (1) When onboarding finished in this process, erasing the settings sets the guide back to "not
+  offered", the root swaps NavDisplay for GE-00, and that clears `SettingsViewModel`: the delete coroutine was cancelled
+  before `restartOnboarding()`. (2) `OnboardingRoute` takes its ViewModel with `metroViewModel()` outside NavDisplay, so
+  after a restart it got the old instance back, still on its last step. `SettingsViewModelTest` passed because the
+  ViewModel was never cleared in it. Fixed on `khue_develop`: the delete runs `NonCancellable`, and the onboarding
+  ViewModel is keyed by the restart count; new test
+  `delete_finishes_and_starts_over_even_when_the_screen_goes_away_midway`.
+- reflex missed a reminder that was already in the M21's shade: a `uiautomator dump` that never returned blocked the run
+  (adb is synchronous). Fixed in reflex (a 20-s limit per dump); and One UI shows a notification's actions only once it
+  is expanded (`system_expand_notification`).
+- Plans that start with `launch: fresh` (`first_run_*`, `measure_from_you`) clear the journal and saved mixes, so
+  every plan that needs data makes it first (`premium_gates` logs today before opening the report;
+  `mix_limit_delete` saves its own mix).
+- Plans share the device's data, so a plan must accept what another left: `pack_ad_unlock` unlocks the Premium pack
+  for a day, so `premium_gates` checks "Play the whole pack" instead of the Premium button when it is open; the
+  free-plan mix limit can be reached by earlier plans, so `mix_limit_delete` reads the limit line before the
+  keyboard can cover it (on the emulator the keyboard stayed up and hid it, and the plan took the wrong branch).
+- reflex's `fill` said ok while the mix name never reached the field: a value with a space went to agent-device's
+  test IME, which an emulator short of memory left uncommitted, and the read-back skipped values with spaces. The
+  save sheet kept "My sound" and a duplicate mix was saved. Fixed in reflex (adb typing and read-back for spaces).
+- A mix just saved from the Mixer is not in Listen's RECENT: that list shows only mixes that have played
+  (`lastPlayedAt`, set by Listen and Sleep, not by saving). Until it plays (Sleep's Sound picker lists it) it cannot
+  be deleted from Listen, yet it counts toward the free plan's three. Product question, not fixed.
+
+- Widget Pause did nothing (W1, W2): Glance runs `PauseAction` on a background thread and ExoPlayer throws "Player is
+  accessed on the wrong thread". Fixed in the app (`WidgetActions.kt`, `withContext(Dispatchers.Main)`), caught by
+  `widgets_home`.

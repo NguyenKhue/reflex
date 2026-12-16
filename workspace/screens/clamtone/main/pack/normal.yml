@@ -1,0 +1,5 @@
+- to: main/packs
+  intent: "Go back to the pack list"
+  steps:
+    - { tool: back, args: {} }
+  status: verified
