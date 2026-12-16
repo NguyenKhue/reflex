@@ -63,8 +63,12 @@ the alarm (`--skip checkin,reminder`).
   start, ~5 s back to Play.
 - **A MEDIA_BUTTON pauses widget playback right after it starts on the M21** (seen once in `widgets_home`, 23:41:21):
   `PLAY_LAST` started the service, and one second later system_server sent `MEDIA_BUTTON` to media3's session service
-  and the sound stopped, so the widgets never showed LISTENING (step 7). Not investigated: who sends the button
-  (a media-resumption request after a cold start is the likely one) and whether it happens outside the plan.
+  and the sound stopped, so the widgets never showed LISTENING (step 7; 2 runs of 2 after the redraw fix). What is
+  known: no Bluetooth device was connected; the intent is media3's own media-button `PendingIntent`
+  (`androidx://media3.session/`), `ClamPlaybackService.onStartCommand` hands it to `super`, the session's player is the
+  silent `leader` the engine follows, so a play/pause toggle stops the whole mix; media3 then asks for audio focus.
+  Not known: who sends it (system_server only relays it). In those runs the plan had first tapped a stale Pause on Now
+  listening, which cold-started the process 9 s before; by hand (no stale Pause first) Play was never undone.
 
 - **Delete for good did not start over at the welcome** (`you_delete_everything`, both devices, 2026-12-16 on
   `develop` 8d14f98): the M21 landed on the guide (GE-00), the emulator on ON-05b "Starting point" with its preview
