@@ -185,3 +185,24 @@ test('appKey is the app key, or the plan name for an inline mapping', () => {
   assert.equal(appKey({ name: 'p', app: 'example' }), 'example');
   assert.equal(appKey({ name: 'p', app: { android: { package: 'x' } } }), 'p');
 });
+
+test('required: false makes a branching wait a probe: nothing found saves "" for a later when, and fails nothing', async () => {
+  const session = sessionOf({
+    wait_any_text: () => ({ ok: true, found: false, value: '' }),
+    tap_text: () => ({ ok: true, found: true }),
+  });
+  const data = {};
+  const steps = [
+    { tool: 'wait_any_text', args: { texts: ['The free plan keeps three mixes.'], timeout: 5, required: false }, saveAs: 'limited' },
+    { tool: 'tap_text', args: { text: 'Save more with Premium' }, when: { value: '{limited}', match: '.' } },
+    { tool: 'tap_text', args: { text: 'Save mix' }, when: { value: '{limited}', match: '^$' } },
+  ];
+  const execution = await executeChecklistRecipe(session, steps, data, { toolSpecs: DEVICE_TOOL_SPECS });
+  assert.equal(execution.ok, true);
+  assert.equal(data.limited, '');
+  assert.deepEqual(session.calls.filter((call) => call.name === 'tap_text').map((call) => call.args.text), ['Save mix']);
+
+  const strict = await executeChecklistRecipe(sessionOf({ wait_any_text: () => ({ ok: true, found: false, value: '' }) }),
+    [{ tool: 'wait_any_text', args: { texts: ['x'], timeout: 5 } }], {}, { toolSpecs: DEVICE_TOOL_SPECS });
+  assert.equal(strict.ok, false, 'without required: false a wait that finds nothing still fails');
+});

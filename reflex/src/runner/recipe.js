@@ -116,7 +116,10 @@ async function runToolStep(session, definition, args, { stepTimeoutMs = 0, asser
     // as skipped. This is distinct from a passing action and must preserve
     // the step/result evidence for the composite report.
     if (result && result.status === 'skipped') return { skipped: true, result };
-    const failedAssertion = assertionSet.has(definition.tool) && result && result.found === false;
+    // `required: false` turns a branching wait into a probe: nothing found is a value ('') for a
+    // later step's `when`, not a failure (ClamTone's save sheet: the free limit, or not).
+    const optional = Boolean(definition.args && definition.args.required === false);
+    const failedAssertion = !optional && assertionSet.has(definition.tool) && result && result.found === false;
     if (failedAssertion || (result && result.ok === false)) {
       const detail = result && typeof result.error === 'string' && result.error ? `: ${result.error}` : '';
       throw new Error(failedAssertion ? `${definition.tool} did not find a matching component${detail}` : `${definition.tool} reported failure${detail}`);
@@ -138,7 +141,7 @@ function applySaveAs(definition, result, data) {
 const TAPPING_TOOLS = new Set(['tap_text', 'tap_if_present_text']);
 const WAITING_TOOLS = new Set(['wait_text', 'wait_any_text', 'wait_stable_texts', 'assert_text']);
 /** Steps that touch the screen at a node's bounds: they must not land mid-transition. */
-const POINTER_TOOLS = new Set(['tap_text', 'tap_if_present_text', 'fill', 'fill_otp_from_api', 'scroll', 'scroll_to_text', 'back']);
+const POINTER_TOOLS = new Set(['tap_text', 'tap_if_present_text', 'long_press_text', 'fill', 'fill_otp_from_api', 'scroll', 'scroll_to_text', 'back', 'system_key', 'system_tap_text', 'system_scroll_to_text']);
 
 /**
  * Drop the settle wait of a tap whose very next step waits for the screen anyway: the

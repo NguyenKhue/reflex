@@ -12,7 +12,7 @@ const majorOf = (version) => String(version).split('.')[0];
 const CONTRACTS = {
   device: {
     required: ['open', 'resetApp', 'snapshot', 'press', 'fill', 'scroll', 'back', 'screenshot', 'close', 'meta'],
-    optional: ['swipe', 'clearLogcat', 'readLogcat', 'keyboard'],
+    optional: ['swipe', 'clearLogcat', 'readLogcat', 'keyboard', 'deviceClock'],
   },
   decider: { required: ['decide'], optional: [] },
   account: { required: ['get'], optional: [] },

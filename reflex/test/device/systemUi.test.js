@@ -101,6 +101,7 @@ function backendWith({ snapshotError = new Error(NO_CONTENT), xml = CHOOSER_XML,
     execFile: (bin, argv) => {
       adbCalls.push(argv);
       if (adbThrows) throw new Error('adb: device offline');
+      if (argv.includes('dump')) return 'UI hierchary dumped to: /sdcard/reflex-window.xml\n';
       return argv.includes('cat') ? xml : '';
     },
   });
@@ -112,8 +113,41 @@ test('when agent-device cannot see the app, snapshot() reads the system window t
   const snapshot = await backend.snapshot();
   assert.equal(snapshot.source, 'uiautomator');
   assert.ok(snapshot.nodes.some((item) => item.text === 'Gmail'));
-  assert.deepEqual(adbCalls[0], ['-s', SERIAL, 'shell', 'uiautomator', 'dump', '/sdcard/reflex-window.xml']);
-  assert.deepEqual(adbCalls[1], ['-s', SERIAL, 'exec-out', 'cat', '/sdcard/reflex-window.xml']);
+  assert.deepEqual(adbCalls[0], ['-s', SERIAL, 'shell', 'rm', '-f', '/sdcard/reflex-window.xml'], 'an older dump never stands in for the screen');
+  assert.deepEqual(adbCalls[1], ['-s', SERIAL, 'shell', 'uiautomator', 'dump', '/sdcard/reflex-window.xml']);
+  assert.deepEqual(adbCalls[2], ['-s', SERIAL, 'exec-out', 'cat', '/sdcard/reflex-window.xml']);
+});
+
+test('a dump killed because agent-device holds UiAutomation stops its helper and dumps again, never reading the old file', async () => {
+  const adbCalls = [];
+  let dumps = 0;
+  const backend = createDeviceBackend({
+    platform: 'android', serial: SERIAL, appId: 'com.example.app',
+    clientFactory: () => ({ capture: { snapshot: async () => { throw new Error(NO_CONTENT); } } }),
+    execFile: (bin, argv) => {
+      adbCalls.push(argv.slice(2).join(' '));
+      if (argv.includes('dump')) {
+        dumps += 1;
+        if (dumps === 1) throw Object.assign(new Error('Command failed: exit 137'), { stdout: '' });
+        return 'UI hierchary dumped to: /sdcard/reflex-window.xml';
+      }
+      return argv.includes('cat') ? CHOOSER_XML : '';
+    },
+  });
+  assert.equal((await backend.snapshot()).source, 'uiautomator');
+  assert.deepEqual(adbCalls, [
+    'shell rm -f /sdcard/reflex-window.xml',
+    'shell uiautomator dump /sdcard/reflex-window.xml',
+    'shell am force-stop com.callstack.agentdevice.snapshothelper',
+    'shell rm -f /sdcard/reflex-window.xml',
+    'shell uiautomator dump /sdcard/reflex-window.xml',
+    'exec-out cat /sdcard/reflex-window.xml',
+  ]);
+  const stuck = createDeviceBackend({
+    platform: 'android', serial: SERIAL, appId: 'com.example.app',
+    execFile: (bin, argv) => (argv.includes('cat') ? CHOOSER_XML : ''),
+  });
+  await assert.rejects(stuck.systemScreen(), /could not dump the screen/, "a dump that never says it wrote is an error, not the old file");
 });
 
 test('every wording agent-device uses for "a system window is in front" triggers the fallback', async () => {

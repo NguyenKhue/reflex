@@ -393,3 +393,21 @@ test('a bulk adb fill clears with one call and types the whole value with one', 
     { file: 'adb', argv: ['-s', SERIAL, 'shell', 'input', 'text', 'ab@c.de'] }
   ]);
 });
+
+test('a value with a space types through adb too: KEYCODE_SPACE key by key, %s in bulk', async () => {
+  // Seen on an emulator short of memory: "Reflex mix" went to agent-device's test IME, which
+  // never committed the keys, so the save sheet kept its old name.
+  const field = () => ({ ref: 'e51', pinned: '@e51-s7', editable: true, hintShowing: false, value: 'ab', text: 'ab' });
+  const keyed = adbBackend();
+  assert.deepEqual(await keyed.backend.fill(field(), 'a b'), { ok: true });
+  assert.equal(keyed.calls.fill.length, 0);
+  assert.deepEqual(keyed.calls.adb.slice(-3), [
+    { file: 'adb', argv: ['-s', SERIAL, 'shell', 'input', 'text', 'a'] },
+    { file: 'adb', argv: ['-s', SERIAL, 'shell', 'input', 'keyevent', 'KEYCODE_SPACE'] },
+    { file: 'adb', argv: ['-s', SERIAL, 'shell', 'input', 'text', 'b'] }
+  ]);
+
+  const bulk = adbBackend();
+  await bulk.backend.fill(field(), 'Reflex mix', { bulk: true });
+  assert.deepEqual(bulk.calls.adb.at(-1), { file: 'adb', argv: ['-s', SERIAL, 'shell', 'input', 'text', 'Reflex%smix'] });
+});

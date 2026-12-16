@@ -102,6 +102,13 @@ test('--match keeps only the plans whose path contains the text', async () => {
   assert.deepEqual(summary.plans.map((row) => row.plan), ['suite_a', 'suite_c']);
 });
 
+test('--skip leaves out every plan whose path contains one of its comma-separated texts', async () => {
+  const { summary } = await runSuite({ dir: suite, skip: 'c_, nothing', screenshots: 'none', deps: deps() });
+  assert.deepEqual(summary.plans.map((row) => row.plan), ['suite_a', 'suite_b']);
+  const both = await runSuite({ dir: suite, match: 'passes', skip: 'a_', screenshots: 'none', deps: deps() });
+  assert.deepEqual(both.summary.plans.map((row) => row.plan), ['suite_c']);
+});
+
 test('a runner error restarts reflex\'s daemon before the next plan, and the suite goes on', async () => {
   let restarts = 0;
   const { summary } = await runSuite({

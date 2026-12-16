@@ -43,6 +43,10 @@ function appCheckout() {
   write(res('feature/onboarding', 'values-vi'), xml('  <string name="sound_fan">tiếng quạt</string>\n  <string name="shared_ok">Được</string>'));
   write(res('feature/onboarding', 'values-night'), xml('  <string name="night_only">not a language</string>'));
   write(path.join(dir, 'feature/listen/build/generated/values/strings.xml'), xml('  <string name="built">skip me</string>'));
+  // Android reads <string> from any XML file in values*/, not only strings.xml.
+  const extra = (folder) => path.join(dir, 'feature/settings/src/commonMain/composeResources', folder, 'strings_notifications.xml');
+  write(extra('values'), xml('  <string name="nt_title">Reminders</string>'));
+  write(extra('values-vi'), xml('  <string name="nt_title">Nhắc nhở</string>'));
   return dir;
 }
 
@@ -65,7 +69,8 @@ test('strings.xml parsing decodes what the app shows and skips comments, plurals
 
 test('import keeps one entry per key, and a key two modules define differently under each module', () => {
   const read = readAppStrings(appCheckout());
-  assert.equal(read.files.length, 5, 'build output is not the app\'s copy');
+  assert.equal(read.files.length, 7, 'build output is not the app\'s copy');
+  assert.deepEqual(read.strings.nt_title, { default: 'Reminders', vi: 'Nhắc nhở' }, 'any values*/ XML file holds strings');
   assert.deepEqual(read.strings.listen_library, { default: 'LIBRARY', vi: 'THƯ VIỆN' });
   assert.deepEqual(read.strings.shared_ok, { default: 'OK', vi: 'Được' });
   assert.equal(read.strings.sound_fan, undefined);

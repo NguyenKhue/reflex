@@ -47,7 +47,7 @@ Screen id có dạng `<group>/<screen>`, `group` là `core` hoặc tên mini app
   ```
   Không dùng text hay đổi (placeholder xoay vòng, lời chào theo giờ, số dư, ngày giờ) làm `identify`.
 - **Chữ của app theo key: `"@string/<key>"`.** `reflex strings import <app> <thư mục app>` đọc mọi
-  `values*/strings.xml` (Android, Compose Multiplatform) vào `screens/<app>/_app/strings.yml` (commit; không sửa tay,
+  file XML trong `values*/` (`strings.xml`, `strings_notifications.xml`…; Android, Compose Multiplatform) vào `screens/<app>/_app/strings.yml` (commit; không sửa tay,
   nhập lại khi copy của app đổi). Trong plan (`flow`, `teardown`, `verify`) và `identify`, viết `"@string/listen_library"`
   thay cho `["LIBRARY", "THƯ VIỆN"]`: lúc tải nó thành danh sách chữ của mọi ngôn ngữ, ngôn ngữ mặc định trước; trong
   một danh sách thì được trải vào. Key mà hai module định nghĩa khác nhau được giữ là `<module>:<key>`. Chuỗi có
@@ -108,6 +108,32 @@ riêng của plan, chạy thay `normal.yml`, không được học). `at` của 
 sau verdict và sau ảnh lỗi của từng row, **không đổi verdict**: teardown fail chỉ là cảnh báo trong report. Row
 dừng `needs_agent` thì teardown đợi, và chạy khi `resume` xong (trong suite thì không ai resume, nên teardown chạy luôn). Chặng teardown nhập thông tin đăng nhập thì cả plan
 bị coi là nhạy cảm (agent không được chạy).
+Chặng `at == to` (đứng yên một màn, chỉ chạy `steps`) **fail khi một step của nó fail**: chặng đó "tới nơi" ngay từ đầu,
+nên các step là thứ duy nhất nó kiểm tra. Lỗi ghi rõ step nào (`step 9 (system_wait_text): …`).
+
+**Ngoài app (Android): công cụ `system_*`.** Widget trên màn hình chính, ô Cài đặt nhanh, khay thông báo, hộp thoại ghim
+của launcher không nằm trong cây của app, và agent-device từ chối cú chạm làm app rời màn hình. Dùng:
+`system_key {key: home|back|notifications|quick_settings|collapse}`, `system_scroll_to_text {text, direction: left, fy}`
+(lật trang launcher / trang Cài đặt nhanh; `required: false` thì không fail, value rỗng khi không thấy),
+`system_tap_text`, `system_wait_text`, `system_wait_any_text` (không bao giờ fail, value = chữ khớp hoặc rỗng, dùng với
+`saveAs` + `when`), `system_capture_text {pattern}` (lấy một chữ khớp regex làm value), `system_assert_absent`.
+`within: <nhãn khung>` chỉ nhận phần tử nằm trong khung có nhãn đúng như vậy (widget mang tên của nó; nhận list cho
+nhiều ngôn ngữ), `checked: true|false` đọc trạng thái bật/tắt của công tắc hoặc của khung có thể bật/tắt bao quanh nhãn
+(ô tile). Xong việc ngoài app thì về app bằng `launch_app {relaunch: true}`: đưa app đang chạy ra trước có thể bật
+quảng cáo toàn màn hình. Trong app, `wait_text` / `assert_text` cũng nhận `checked` và `within: <test id>`.
+`reflex run <thư mục> --skip a,b` bỏ các plan có tên chứa một trong các chữ đó (plan cần thứ máy không có).
+**Giờ của máy: `device_time`.** `device_time {addMinutes, roundUpTo}` lấy đồng hồ của máy (Android: `adb shell date`),
+cộng phút, làm tròn lên rồi trả về `%H:%M` làm value (một nhắc nhở vài phút nữa). `device_time {at: "{at}", format:
+"%-H"}` định dạng lại giờ đã lưu thay vì đọc đồng hồ lần nữa, nên nhãn giờ và nhãn phút luôn từ cùng một lần đọc
+(`%H %M` có số 0 đứng đầu, `%-H %-M` thì không; không dùng `{H}` vì ngoặc nhọn là biến của plan).
+Thông báo: `system_expand_notification {title, until}` mở rộng thông báo có tiêu đề đó (One UI chỉ hiện nút hành động khi
+đã mở rộng), không bấm nếu `until` đã hiện trong hàng của nó.
+`wait_any_text {texts, checked: true|false, required: false}` dò trạng thái một công tắc mà không fail (value rỗng khi
+công tắc không ở trạng thái đó): bật một công tắc chỉ khi nó đang tắt.
+Mỗi app có thể có `plans/<app>/COVERAGE.md`: bảng tính năng ↔ plan, phần cố ý không phủ và lý do. Thêm plan thì cập
+nhật bảng đó. Plan nào cần dữ liệu (mục nhật ký, bản phối đã lưu) thì tự tạo trước: plan `launch: fresh` xoá dữ liệu
+app, và thứ tự chạy trong suite là theo tên file.
+
 Thiếu cột data thì lấy lần lượt từ `{env:VAR}`, `.env` (`REFLEX_TEST_PHONE/PASSWORD/PIN`), rồi `defaults.account` của manifest (chỉ giá trị không nhạy cảm). `when: not_pass` chỉ chạy teardown sau row không pass: dùng khi flow của plan đã tự dọn và kiểm tra việc
 đó ở chặng cuối (plan mix đã lưu xoá mix rồi `assert_absent`), để row pass khỏi tốn thêm một lượt dọn.
 

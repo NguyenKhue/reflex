@@ -402,13 +402,24 @@ test('fill_otp_from_api fails when the OTP screen never appears', async () => {
   assert.match(result.error, /"Nhập mã xác thực" did not appear/);
 });
 
+test('wait_any_text with checked probes a switch: only a label in that state counts', async () => {
+  const backend = createMockBackend({ snapshots: [{ nodes: [
+    { label: 'Time to unwind', checked: false, rect: { x: 0, y: 0, width: 100, height: 40 } },
+    { label: 'Weekly summary', checked: true, rect: { x: 0, y: 50, width: 100, height: 40 } },
+  ] }] });
+  const session = createDeviceSession({ backend, pollMs: 1, reportDir: os.tmpdir() });
+  assert.equal((await session.wait_any_text({ texts: ['Time to unwind'], exact: true, checked: true, timeout: 5 })).value, '');
+  assert.equal((await session.wait_any_text({ texts: ['Time to unwind'], exact: true, checked: false, timeout: 5 })).value, 'Time to unwind');
+  assert.equal((await session.wait_any_text({ texts: ['Time to unwind', 'Weekly summary'], checked: true, timeout: 5 })).value, 'Weekly summary');
+});
+
 test('wait_text, wait_any_text and assert_text poll for presence', async () => {
   const { session } = sessionFor(fixtures.sectionRaw());
 
   assert.deepEqual(await session.wait_text({ text: 'max-api-v2', timeout: 100 }), { ok: true, found: true });
   assert.deepEqual(await session.wait_text({ text: 'khong co', timeout: 5 }), { ok: true, found: false });
   assert.deepEqual(await session.wait_any_text({ texts: ['khong co', '▶ Run all'], timeout: 100 }), { ok: true, found: true, matched: '▶ Run all', value: '▶ Run all' });
-  assert.deepEqual(await session.wait_any_text({ texts: ['khong co'], timeout: 5 }), { ok: true, found: false });
+  assert.deepEqual(await session.wait_any_text({ texts: ['khong co'], timeout: 5 }), { ok: true, found: false, value: '' });
   assert.deepEqual(await session.assert_text({ text: '▶ Run all', timeout: 100 }), { ok: true, found: true });
   assert.deepEqual(await session.assert_text({ text: 'khong co', timeout: 5 }), { ok: true, found: false });
 });
@@ -775,7 +786,7 @@ test('DEVICE_TOOL_SPECS documents exactly the session tools', async () => {
   for (const name of DEVICE_ASSERTIONS) {
     assert.ok(names.includes(name), `${name} must be a documented tool`);
   }
-  assert.deepEqual([...DEVICE_ASSERTIONS].sort(), ['assert_absent', 'assert_text', 'assert_value', 'expect_logcat', 'jev_verify', 'wait_any_text', 'wait_stable_texts', 'wait_text']);
+  assert.deepEqual([...DEVICE_ASSERTIONS].sort(), ['assert_absent', 'assert_text', 'assert_value', 'expect_logcat', 'jev_verify', 'system_assert_absent', 'system_wait_text', 'wait_any_text', 'wait_stable_texts', 'wait_text']);
 });
 
 test('tap_within taps a fraction of an element box and refuses a bad fraction', async () => {
@@ -789,6 +800,22 @@ test('tap_within taps a fraction of an element box and refuses a bad fraction', 
 
   assert.match((await session.tap_within({ text: 'seatCanvas', fx: 2, fy: 0 })).error, /between 0 and 1/);
   const missing = await session.tap_within({ text: 'Không tồn tại', fx: 0.5, fy: 0.5, timeout: 5 });
+  assert.equal(missing.ok, false);
+  assert.equal(missing.found, false);
+});
+
+test('long_press_text holds the matching element for holdMs, and reports a missing one', async () => {
+  const raw = fixtures.homeRaw();
+  raw.nodes.push({ ...raw.nodes[1], ref: 'e97', label: 'Hold for 2 seconds to unlock', value: 'Hold for 2 seconds to unlock', rect: { x: 0, y: 2600, width: 1300, height: 160 } });
+  const { backend, session } = sessionFor(raw);
+  const holds = [];
+  backend.longPress = async (target, options) => { holds.push([target.ref, options.durationMs]); return { ok: true }; };
+
+  assert.deepEqual(await session.long_press_text({ text: 'Hold for 2 seconds', holdMs: 2600, timeout: 5 }), { ok: true, found: true, label: 'Hold for 2 seconds to unlock' });
+  assert.deepEqual(holds, [['e97', 2600]]);
+  assert.deepEqual(await session.long_press_text({ text: 'Hold for 2 seconds', timeout: 5 }), { ok: true, found: true, label: 'Hold for 2 seconds to unlock' });
+  assert.equal(holds[1][1], 1000, 'holdMs defaults to one second');
+  const missing = await session.long_press_text({ text: 'Không tồn tại', timeout: 5 });
   assert.equal(missing.ok, false);
   assert.equal(missing.found, false);
 });

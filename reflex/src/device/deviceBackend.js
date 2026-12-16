@@ -34,9 +34,25 @@ const UNSETTLED_LIMIT = 2;
 const SETTLE_PROBE_EVERY = 8;
 const SKIPPED_SETTLE_PAUSE_MS = 300;
 const SYSTEM_UI_DUMP = '/sdcard/reflex-window.xml';
+// A `uiautomator dump` that never returns (SM-M215F at load average 19, 2026-12-16) used to block the whole run: adb runs
+// synchronously, so not even the step's own timeout could fire, and a reminder already in the shade went unseen for 18
+// minutes. Past this it is killed and counts as one unreadable screen, which the caller tries again.
+const SYSTEM_DUMP_TIMEOUT_MS = 20000;
+/** agent-device's Android snapshot helper: it holds the one UiAutomation client while a session is open. */
+const SNAPSHOT_HELPER_PACKAGE = 'com.callstack.agentdevice.snapshothelper';
+/** The adb shell commands behind the system_key tool. */
+const SYSTEM_KEYS = {
+  home: ['input', 'keyevent', 'KEYCODE_HOME'],
+  back: ['input', 'keyevent', 'KEYCODE_BACK'],
+  notifications: ['cmd', 'statusbar', 'expand-notifications'],
+  quick_settings: ['cmd', 'statusbar', 'expand-settings'],
+  collapse: ['cmd', 'statusbar', 'collapse'],
+};
 const ADB_MAX_BUFFER = 32 * 1024 * 1024;
 // adb `input text` types ASCII only; anything else (dấu tiếng Việt) must go through the client.
-const ASCII_TEXT = /^[A-Za-z0-9@._+-]*$/;
+// Spaces too ("Reflex mix"): `input text` takes one as %s and the key-by-key path sends KEYCODE_SPACE. Before, a
+// value with a space fell to agent-device's test IME, which an emulator short of memory left uncommitted.
+const ASCII_TEXT = /^[A-Za-z0-9@._+ -]*$/;
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const NOT_INSTALLED = 'agent-device is not installed — run: npm install --prefix reflex (requires Node >= 22.12)';
 
@@ -57,6 +73,9 @@ const IOS_KEYBOARD_WINDOWS = new Set(['UIRemoteKeyboardWindow', 'UITextEffectsWi
 const TEXT_ENTRY_MISMATCH = /text entry verification failed/;
 const TEST_ID_PREFIX = /^[\w.\/-]+$/;
 const XCTEST_TYPE_FAILURE = /XCTest recorded a failure while executing type/;
+// agent-device's Android test keyboard types, then waits for the app to report the text committed; a
+// busy emulator misses that report although the keys landed (ClamTone's save sheet, 2026-12-16).
+const ANDROID_IME_UNACKNOWLEDGED = /test IME helper dispatch was not acknowledged/;
 // Every field is typed one key at a time, at least this far apart: fields that reformat or search
 // while typing (a phone field, Compose fields) drop, double or reorder faster keystrokes, and
 // a scrambled password costs a login attempt.
@@ -192,7 +211,9 @@ function normalizeSnapshot(raw, appId) {
       editable: isEditable(node),
       focused: !!node.focused,
       password: !!node.password || node.type === 'SecureTextField',
-      hintShowing: !!node.hintShowing
+      hintShowing: !!node.hintShowing,
+      // On / off of a switch-like node (Android's checkable views); null when the node is not one.
+      checked: typeof node.checked === 'boolean' ? node.checked : null
     });
   }
   // A custom input_ wrapper that holds a native field with the same test ID (the iOS password
@@ -256,6 +277,7 @@ function createDeviceBackend({
   minCharDelayMs = MIN_CHAR_DELAY_MS,
   // Read a system window (share sheet, permission dialog, picker) through `uiautomator` when agent-device cannot see it.
   systemUiFallback = true,
+  systemDumpTimeoutMs = SYSTEM_DUMP_TIMEOUT_MS,
   execFile = execFileSync
 } = {}) {
   let client = null;
@@ -324,11 +346,13 @@ function createDeviceBackend({
     return client;
   }
 
-  function adb(args) {
+  function adb(args, { timeout } = {}) {
     const argv = serial ? ['-s', serial, ...args] : args;
     // stderr is captured, not inherited: a best-effort command that fails (a permission an older
     // Android does not know) must not print a Java stack trace into the run log; it is on error.stderr.
-    return execFile(adbPath, argv, { encoding: 'utf8', maxBuffer: ADB_MAX_BUFFER, stdio: ['ignore', 'pipe', 'pipe'] });
+    const options = { encoding: 'utf8', maxBuffer: ADB_MAX_BUFFER, stdio: ['ignore', 'pipe', 'pipe'] };
+    if (timeout > 0) options.timeout = timeout;
+    return execFile(adbPath, argv, options);
   }
 
   /**
@@ -389,18 +413,59 @@ function createDeviceBackend({
     } catch (error) {
       // Only the one failure that means "a window that is not the app is in front": any other error is not ours to hide.
       if (!systemUiFallback || platform !== 'android' || !NO_APP_CONTENT.test(String((error && error.message) || error))) throw error;
-      const system = readSystemUi();
+      const system = await readSystemUi();
       if (system && system.nodes.length) return system;
       throw error;
     }
     return normalizeSnapshot(raw, currentApp);
   }
 
+  let cachedSize = null;
+  /** The display size from `wm size` (the override when one is set). */
+  function screenSize() {
+    if (cachedSize) return cachedSize;
+    const sizes = [...String(adb(['shell', 'wm', 'size'])).matchAll(/(\d+)x(\d+)/g)];
+    if (!sizes.length) throw new Error('could not read the screen size (adb shell wm size)');
+    const last = sizes[sizes.length - 1];
+    cachedSize = { width: Number(last[1]), height: Number(last[2]) };
+    return cachedSize;
+  }
+
+  /**
+   * One `uiautomator dump` of every window, as XML. The file is removed first and the dump must say
+   * it wrote, so an older dump never stands in for the screen. Two things make a dump fail:
+   * - agent-device's snapshot helper holds the one UiAutomation client while its session is open,
+   *   and the dump is killed (exit 137, nothing printed): the helper is stopped (agent-device
+   *   restarts it on its next snapshot, ~2 s);
+   * - the screen is still moving ("could not get idle state"): the dump is tried again shortly.
+   */
+  async function dumpWindows() {
+    let stoppedHelper = false;
+    let last = '';
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      try { adb(['shell', 'rm', '-f', SYSTEM_UI_DUMP]); } catch (_) { /* nothing to remove */ }
+      let out = '';
+      try {
+        out = String(adb(['shell', 'uiautomator', 'dump', SYSTEM_UI_DUMP], { timeout: systemDumpTimeoutMs }));
+      } catch (error) {
+        out = String((error && error.stdout) || '');
+      }
+      if (/dumped to/i.test(out)) return String(adb(['exec-out', 'cat', SYSTEM_UI_DUMP]));
+      last = out.trim();
+      if (!stoppedHelper && !/idle state/i.test(out)) {
+        stoppedHelper = true;
+        try { adb(['shell', 'am', 'force-stop', SNAPSHOT_HELPER_PACKAGE]); } catch (_) { /* not installed */ }
+        continue;
+      }
+      await sleep(500);
+    }
+    throw new Error(`uiautomator could not dump the screen${last ? `: ${last.slice(0, 120)}` : ''}`);
+  }
+
   /** The screen as `uiautomator` sees it (every window), or null when it cannot be read. */
-  function readSystemUi() {
+  async function readSystemUi() {
     try {
-      adb(['shell', 'uiautomator', 'dump', SYSTEM_UI_DUMP]);
-      return parseUiautomatorDump(adb(['exec-out', 'cat', SYSTEM_UI_DUMP]));
+      return parseUiautomatorDump(await dumpWindows());
     } catch (_) {
       return null;
     }
@@ -454,6 +519,11 @@ function createDeviceBackend({
     async open({ app = currentApp, activity, relaunch = true, extras } = {}) {
       if (!app) throw new Error('open requires an app package');
       const client_ = await getClient();
+      // A notification shade or Quick Settings left open (a system step that failed half-way) covers the app it
+      // opens, so every screen after it is unknown: close it first. Best effort, it is already closed most times.
+      if (platform === 'android') {
+        try { adb(['shell', 'cmd', 'statusbar', 'collapse']); } catch (_) { /* nothing to close */ }
+      }
       // `activity` is deliberately NOT forwarded: on Android 14 agent-device then leaves
       // the launcher in front (verified on a Pixel 5). The package's launcher intent is
       // what we want; the activity is only needed for `am start` with extras below.
@@ -512,6 +582,20 @@ function createDeviceBackend({
       return { ok: true };
     },
 
+    /** Hold one finger on a target (a hold-to-unlock button). Same still-moving fallback as press. */
+    async longPress(target, { durationMs = 1000 } = {}) {
+      const client_ = await getClient();
+      const hold = (where) => client_.interactions.longPress({ ...selection(), ...where, durationMs, timeoutMs: actionTimeoutMs + durationMs });
+      try {
+        await hold(targetArgs(target));
+      } catch (error) {
+        const center = STILL_MOVING.test(String((error && error.message) || error)) ? rectCenter(target) : null;
+        if (!center) throw error;
+        await hold(center);
+      }
+      return { ok: true };
+    },
+
     /**
      * Every fill types one key at a time (unless `bulk` is set: one adb call clears, one types, the caller verifies), `charDelayMs` (at least MIN_CHAR_DELAY_MS) apart, deletes
      * included: fields that reformat or search on each key (a phone field, a recipient
@@ -531,7 +615,7 @@ function createDeviceBackend({
           // Bulk: ONE adb call clears the field and ONE types the whole value; the caller reads the field
           // back and falls back to the key-by-key path below when the app dropped or reordered keys.
           if (existing) adb(['shell', 'input', 'keyevent', 'KEYCODE_MOVE_END', ...Array(existing.length).fill('KEYCODE_DEL')]);
-          if (String(text)) adb(['shell', 'input', 'text', String(text)]);
+          if (String(text)) adb(['shell', 'input', 'text', String(text).replace(/ /g, '%s')]);
           return { ok: true };
         }
         if (existing) {
@@ -543,7 +627,7 @@ function createDeviceBackend({
         }
         // The typed value is never logged, returned or put in an error.
         for (const char of String(text)) {
-          adb(['shell', 'input', 'text', char]);
+          adb(char === ' ' ? ['shell', 'input', 'keyevent', 'KEYCODE_SPACE'] : ['shell', 'input', 'text', char]);
           await sleep(pause);
         }
         return { ok: true };
@@ -605,6 +689,8 @@ function createDeviceBackend({
         // on their last key (the payment PIN), so it is not a verdict: fill() in deviceTools reads
         // the field back and decides. The message (a password, an OTP) never travels on.
         if (platform === 'ios' && TEXT_ENTRY_MISMATCH.test(message)) return { ok: true, uncertain: true };
+        // Same on Android: fill() in deviceTools reads the field back and retypes when it does not hold the text.
+        if (platform === 'android' && ANDROID_IME_UNACKNOWLEDGED.test(message)) return { ok: true, uncertain: true };
         throw error;
       }
       return { ok: true };
@@ -667,14 +753,81 @@ function createDeviceBackend({
       return target;
     },
 
+    /**
+     * Never throws: a session that is already gone, or a backend never started, is no error worth
+     * propagating. One failed close is retried: agent-device 0.21.48 force-stops the app and then fails
+     * the close when it still sees the app in front 2 s later (ClamTone playing, 2026-12-15), keeping
+     * the session's device claim; the next close finishes. A close that still fails is reported.
+     */
     async close() {
-      try {
-        const client_ = await getClient();
-        await client_.sessions.close({});
-      } catch (error) {
-        // Closing a session that is already gone (or a backend that was never
-        // started) is not an error worth propagating.
+      let last = null;
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        try {
+          const client_ = await getClient();
+          await client_.sessions.close({});
+          return { ok: true };
+        } catch (error) {
+          last = error;
+        }
       }
+      return { ok: false, error: (last && last.message) || String(last) };
+    },
+
+    /**
+     * Every window as `uiautomator` sees it, System UI included: the home screen and its widgets, the
+     * notification shade and Quick Settings, a launcher's pin dialog. Nodes carry no ref; a tap goes
+     * through `systemTap` at the centre of the node's box.
+     */
+    async systemScreen() {
+      if (platform !== 'android') throw new Error('the system screen is Android-only');
+      return parseUiautomatorDump(await dumpWindows(), { ignorePackages: [] });
+    },
+
+    /** home | back | notifications | quick_settings | collapse, straight through adb. */
+    async systemKey(key) {
+      if (platform !== 'android') throw new Error('system keys are Android-only');
+      const command = SYSTEM_KEYS[key];
+      if (!command) throw new Error(`system key must be one of ${Object.keys(SYSTEM_KEYS).join(', ')}, got "${key}"`);
+      adb(['shell', ...command]);
+      return { ok: true };
+    },
+
+    /** A tap anywhere on the screen, outside the app included (agent-device refuses one that leaves the app). */
+    async systemTap({ x, y }) {
+      if (platform !== 'android') throw new Error('system taps are Android-only');
+      adb(['shell', 'input', 'tap', String(Math.round(x)), String(Math.round(y))]);
+      return { ok: true };
+    },
+
+    /** One swipe across the whole screen (launcher pages, Quick Settings pages); `fy` is the height it runs at. */
+    async systemSwipe(direction = 'left', { fy = 0.5 } = {}) {
+      if (platform !== 'android') throw new Error('system swipes are Android-only');
+      const { width, height } = screenSize();
+      const y = Math.round(height * Math.min(0.95, Math.max(0.05, Number(fy) || 0.5)));
+      const x = Math.round(width / 2);
+      const paths = {
+        left: [Math.round(width * 0.85), y, Math.round(width * 0.15), y],
+        right: [Math.round(width * 0.15), y, Math.round(width * 0.85), y],
+        up: [x, Math.round(height * 0.75), x, Math.round(height * 0.3)],
+        down: [x, Math.round(height * 0.3), x, Math.round(height * 0.75)],
+      };
+      const path = paths[direction];
+      if (!path) throw new Error(`system swipe direction must be left, right, up or down, got "${direction}"`);
+      adb(['shell', 'input', 'swipe', ...path.map(String), '300']);
+      return { ok: true };
+    },
+
+    /** The device's wall clock: epoch seconds and its UTC offset in minutes (a simulator shares the host's). */
+    async deviceClock() {
+      if (platform !== 'android') {
+        const now = new Date();
+        return { epochSeconds: Math.floor(now.getTime() / 1000), offsetMinutes: -now.getTimezoneOffset() };
+      }
+      const out = String(adb(['shell', 'date', '+%s:%z'])).trim();
+      const match = /^(\d+):([+-])(\d{2})(\d{2})$/.exec(out);
+      if (!match) throw new Error(`unexpected date output "${out}"`);
+      const sign = match[2] === '-' ? -1 : 1;
+      return { epochSeconds: Number(match[1]), offsetMinutes: sign * (Number(match[3]) * 60 + Number(match[4])) };
     },
 
     async clearLogcat() {
@@ -760,6 +913,11 @@ function createMockBackend({ snapshots = [], rawSnapshots = null, appId, platfor
       return { ok: true };
     },
 
+    async longPress(target, options) {
+      record({ kind: 'longPress', target, durationMs: options?.durationMs });
+      return { ok: true };
+    },
+
     async fill(target, text) {
       record({ kind: 'fill', target, text });
       if (target && target.ref) typed.set(target.ref, String(text));
@@ -787,6 +945,27 @@ function createMockBackend({ snapshots = [], rawSnapshots = null, appId, platfor
     },
 
     async close() {},
+
+    /** The fake has one screen: the current fixture stands for every window. */
+    async systemScreen() {
+      record({ kind: 'systemScreen' });
+      return backend.snapshot();
+    },
+
+    async systemKey(key) {
+      record({ kind: 'systemKey', key });
+      return { ok: true };
+    },
+
+    async systemTap(point) {
+      record({ kind: 'systemTap', x: point.x, y: point.y });
+      return { ok: true };
+    },
+
+    async systemSwipe(direction = 'left', options = {}) {
+      record({ kind: 'systemSwipe', direction, fy: options.fy });
+      return { ok: true };
+    },
 
     async clearLogcat() {
       log = '';

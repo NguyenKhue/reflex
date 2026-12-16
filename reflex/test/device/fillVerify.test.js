@@ -178,3 +178,18 @@ test('a tap target left of the screen is swiped into view along its row, then pr
   assert.deepEqual(await session.tap_text({ text: 'Mã thẻ', exact: true, timeout: 10 }), { ok: true, found: true, label: 'Mã thẻ' });
   assert.deepEqual(actions, ['press@-66', 'swipe 101->342 y138', 'press@60']);
 });
+
+test('a name with spaces is read back: keys the IME dropped (old text kept) are retyped', async () => {
+  // Seen on the emulator in a suite: the save sheet kept "My sound" and fill reported ok,
+  // because a text with a space was never verified.
+  const { backend, session } = fieldDevice((text, opts, count) => (count === 1 ? 'My sound' : text));
+  const result = await session.fill({ index: 0, text: 'Reflex mix' });
+  assert.equal(result.ok, true);
+  assert.equal(result.retyped, 1);
+  assert.equal(backend.calls.length, 2);
+
+  const never = fieldDevice(() => 'My sound');
+  const failed = await never.session.fill({ index: 0, text: 'Reflex mix' });
+  assert.equal(failed.ok, false);
+  assert.match(failed.error, /does not hold the typed value/);
+});

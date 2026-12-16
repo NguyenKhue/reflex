@@ -51,7 +51,8 @@ function parseUiautomatorDump(xml, { ignorePackages = ['com.android.systemui'], 
       type: attributes.class || '',
       role: String(attributes.class || '').split('.').pop().toLowerCase(),
       label,
-      value: '',
+      // A node with both (a Quick Settings tile: "CalmTone" / "CalmTone, My sound") stays findable by its description.
+      value: attributes.text && attributes['content-desc'] ? attributes['content-desc'] : '',
       text: label.trim(),
       identifier,
       rect,
@@ -59,6 +60,8 @@ function parseUiautomatorDump(xml, { ignorePackages = ['com.android.systemui'], 
       hittable: attributes.clickable === 'true',
       editable: /EditText/.test(attributes.class || ''),
       focused: attributes.focused === 'true',
+      // A switch-like node (a Quick Settings tile) says whether it is on.
+      checked: attributes.checkable === 'true' ? attributes.checked === 'true' : null,
       password: attributes.password === 'true',
       hintShowing: false,
     });

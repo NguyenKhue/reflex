@@ -39,9 +39,15 @@ const ERROR_LIMIT = 300;
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+/** "step 9 (system_wait_text "LISTENING"): did not find …": which of a leg's steps failed, and on what. */
 function failureMessage(outcome) {
   const step = outcome && outcome.failed_step;
-  if (step && step.error) return String(step.error);
+  if (step && step.error) {
+    const args = step.args || {};
+    const what = [args.text, args.texts, args.pattern, args.key].find((value) => value !== undefined && value !== null && value !== '');
+    const shown = what === undefined ? '' : ` ${JSON.stringify(Array.isArray(what) ? what[0] : what).slice(0, 60)}`;
+    return Number.isInteger(step.index) ? `step ${step.index + 1} (${step.tool}${shown}): ${step.error}` : String(step.error);
+  }
   if (outcome && outcome.skipped) return 'step reported skipped';
   return 'step failed';
 }
@@ -138,6 +144,7 @@ async function runLeg(ctx, leg, legIndex, io) {
   const warned = new Set();
   const jevActions = [];
   const seen = new Set();
+  let startSeen = false;
   // The learner's unit is one visit to a screen: it is told what was identified, not what that
   // means. Only a NAMED screen change closes a visit — an unidentified stretch is still the
   // same visit, which is what lets a popup over an unknown screen be learned as an exception.
@@ -156,6 +163,7 @@ async function runLeg(ctx, leg, legIndex, io) {
   let pendingJev = null;
   // The raw look (below) is taken once per leg: it costs about two normal snapshots.
   let rawLooked = false;
+  let systemLooked = false;
   // A case that left the screen unchanged is blamed (counter, maybe removal) only once nothing else explains it: an
   // exception the raw look finds (a panel covering the button) takes the blame instead of the case.
   let deferredBlame = [];
@@ -182,8 +190,8 @@ async function runLeg(ctx, leg, legIndex, io) {
   };
 
   // Step 0 — a leg may carry its own steps (a plan-specific action). They replace `normal.yml`
-  // for this leg and are never learned from, but failing them is not fatal: cases and Jev may
-  // still reach `to`, so the loop below runs either way.
+  // for this leg and are never learned from. Failing them is not fatal when the leg has to move
+  // (cases and Jev may still reach `to`), but it is on an `at == to` leg (below).
   const hasOwnSteps = Array.isArray(leg.steps) && leg.steps.length > 0;
   const runOwnSteps = async (what) => {
     const startedAt = Date.now();
@@ -198,6 +206,10 @@ async function runLeg(ctx, leg, legIndex, io) {
   if (hasOwnSteps) {
     ctx.learner?.legOwnSteps?.();
     await runOwnSteps('leg steps');
+    // On an `at == to` leg "arrived" is true before anything ran, so its own steps are the only
+    // thing it checks: one that failed fails the leg instead of passing it unseen (a check that
+    // never found its text, a tap on a button that is not there).
+    if (lastError && leg.at === leg.to) return finish('fail', lastError);
   }
   // An exception that took the screen while the leg's own steps ran (an overlay that swallowed
   // their tap) leaves the app on `at` with the steps spent: they get ONE more go once the rule
@@ -296,6 +308,12 @@ async function runLeg(ctx, leg, legIndex, io) {
     if (pendingJev) {
       ctx.learner?.jevAction?.(pendingJev.record, pendingJev.before, snap, pendingJev.beforeId, current, pendingJev.confidence);
       pendingJev = null;
+    }
+    // The leg's starting screen is a real sample too: a plan's first screen (onboarding after a
+    // fresh launch) is no other leg's `to`, so `plan validate` would call it never reached.
+    if (legIndex === 0 && current && current === leg.at && current !== leg.to && !startSeen && snap && snap.source !== 'uiautomator') {
+      startSeen = true;
+      ctx.onSeen?.(current, snap);
     }
     // ... and the screen itself: a change of screen ends the learner's visit to the previous one.
     if (current && current !== identified) {
@@ -459,6 +477,38 @@ async function runLeg(ctx, leg, legIndex, io) {
           continue;
         }
         jevView = rawSnap;
+      }
+    }
+
+    // ── 5c. stuck: one look at EVERY window (Android) ──
+    // agent-device reads the app's windows only. A System UI window drawn over them (Android's
+    // "Viewing full screen" hint over a full-screen test ad, which hides the ad's Close) is in none
+    // of them, so no rule can see it and the leg is stuck. Read all windows once; a tap rule that
+    // matches only there is tapped there, and the cases get another go.
+    if (!systemLooked && typeof ctx.backend.systemScreen === 'function' && ctx.session && typeof ctx.session.system_tap_text === 'function') {
+      systemLooked = true;
+      let systemSnap = null;
+      try {
+        systemSnap = await ctx.backend.systemScreen();
+      } catch (error) {
+        const message = String(error && error.message || error);
+        if (!/Android-only/.test(message)) io.warn(`system look failed: ${message.slice(0, 120)}`, legIndex, current);
+      }
+      const known = new Set((snap.nodes || []).map((node) => node.text).filter(Boolean));
+      const extra = systemSnap ? (systemSnap.nodes || []).filter((node) => node.text && !known.has(node.text)) : [];
+      if (extra.length) {
+        const systemIndex = screenIndex(systemSnap);
+        const systemRule = rules.find((item) => !skipped.has(item.id) && item.do && item.do.tap && matchWhen(systemIndex, item.when));
+        if (systemRule) {
+          const startedAt = Date.now();
+          const tapped = await ctx.session.system_tap_text({ text: systemRule.do.tap, exact: true, timeout: 2000 });
+          io.record(entry({ startedAt, level: 'L1', screen: current, what: systemRule.id, rule: systemRule.id, ok: Boolean(tapped && tapped.ok !== false) }));
+          if (tapped && tapped.ok !== false) {
+            deferredBlame = [];
+            tried.clear();
+            continue;
+          }
+        }
       }
     }
 

@@ -142,7 +142,10 @@ test('launch extras are forwarded to `am start` and logcat reads the adb output'
 
   await backend.open({ activity: '.MainActivity', extras: { refId: 'home_p2p', flag: true } });
   assert.deepEqual(client.calls.open[0].app, APP);
-  assert.deepEqual(recordedArgs(), ['-s', SERIAL, 'shell', 'am', 'start', '-S', '-n', `${APP}/.MainActivity`, '-e', 'refId', 'home_p2p', '-e', 'flag', 'true']);
+  assert.deepEqual(recordedArgs(), [
+    '-s', SERIAL, 'shell', 'cmd', 'statusbar', 'collapse',
+    '-s', SERIAL, 'shell', 'am', 'start', '-S', '-n', `${APP}/.MainActivity`, '-e', 'refId', 'home_p2p', '-e', 'flag', 'true',
+  ], 'a shade left open would cover the app: it is closed first');
 
   fs.writeFileSync(logFile, '');
   await backend.clearLogcat();
@@ -171,6 +174,24 @@ test('screenshot creates the target directory and closing a dead session is sile
 
   client.sessions.close = async () => { throw new Error('session already closed'); };
   await backend.close();
+});
+
+test('close tries once more when the first close fails, and reports a close that never succeeds', async () => {
+  // agent-device 0.21.48 force-stops the app, then fails the close when the app is still foreground 2 s
+  // later (ClamTone playing, 2026-12-15); the session keeps its device claim. A second close finishes.
+  const client = fakeClient();
+  let tries = 0;
+  client.sessions.close = async () => {
+    tries += 1;
+    if (tries === 1) throw new Error('Android app dev.app remained foreground after close');
+  };
+  assert.deepEqual(await androidBackend(client).close(), { ok: true });
+  assert.equal(tries, 2);
+
+  client.sessions.close = async () => { throw new Error('still foreground'); };
+  const failed = await androidBackend(client).close();
+  assert.equal(failed.ok, false);
+  assert.match(failed.error, /still foreground/);
 });
 
 // Only meaningful where the optional dependency is absent (CI / Node 20 installs).
@@ -301,6 +322,15 @@ test('iOS: an XCTest type failure after the keys landed is not a fill failure', 
   assert.deepEqual(await ios.fill({ ref: 'e2', pinned: '@e2-s1', editable: true }, '0000'), { ok: true, uncertain: true });
   const android = createDeviceBackend({ platform: 'android', serial: SERIAL, appId: APP, fastInput: false, clientFactory: () => client });
   await assert.rejects(() => android.fill({ ref: 'e2', pinned: '@e2-s1', editable: true }, 'Mật khẩu'), /XCTest/);
+});
+
+test('Android: a test-keyboard commit that was not acknowledged is not a fill failure; the read-back decides', async () => {
+  const client = fakeClient();
+  client.interactions.fill = async () => { throw new Error('Android test IME helper dispatch was not acknowledged as committed.'); };
+  const android = createDeviceBackend({ platform: 'android', serial: SERIAL, appId: APP, fastInput: false, clientFactory: () => client });
+  assert.deepEqual(await android.fill({ ref: 'e2', pinned: '@e2-s1', editable: true }, 'Reflex mix'), { ok: true, uncertain: true });
+  client.interactions.fill = async () => { throw new Error('element not found'); };
+  await assert.rejects(() => android.fill({ ref: 'e2', pinned: '@e2-s1', editable: true }, 'Reflex mix'), /element not found/);
 });
 
 test('iOS: a Compose field is tapped at its trailing edge, emptied and typed one key at a time', async () => {
