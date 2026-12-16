@@ -56,13 +56,16 @@ the alarm (`--skip checkin,reminder`).
 
 ## Found by these plans
 
-- **Widgets lag behind playback on the M21** (One UI, `khue_develop` f7b93f9, measured 2026-12-16): after Quick play
-  starts the sound (3 players `started`), the widget keeps showing Play for 35 s to over 75 s (and keeps showing LISTENING / Pause after the sound stopped); Glance redraws only when its
-  `SessionWorker` runs, and One UI's JobScheduler holds that job back. Meanwhile a tap on the widget sends `PLAY_LAST`
-  again instead of pausing. Play itself works, also right after a force-stop (idle or playing). `widgets_home` fails on the
-  M21 for this reason (step 7: LISTENING not shown 75 s after `PLAY_LAST`); its waits were not widened, since that would
-  only hide the lag. Not fixed (the redraw path is Glance's; a direct
-  `GlanceAppWidget.update` from the service when playback changes is the likely fix).
+- **Widgets lagged behind playback on the M21** (One UI, measured 2026-12-16): the widget kept showing Play 35 s to
+  over 75 s after Quick play started the sound, because Glance redraws only when its `SessionWorker` runs and One UI's
+  JobScheduler held that job back; a tap meanwhile played again instead of pausing. Fixed on `khue_develop`
+  (`WidgetSync` pushes `GlanceAppWidget.compose` views to `AppWidgetManager` at once): ~10 s to Pause including the cold
+  start, ~5 s back to Play.
+- **A MEDIA_BUTTON pauses widget playback right after it starts on the M21** (seen once in `widgets_home`, 23:41:21):
+  `PLAY_LAST` started the service, and one second later system_server sent `MEDIA_BUTTON` to media3's session service
+  and the sound stopped, so the widgets never showed LISTENING (step 7). Not investigated: who sends the button
+  (a media-resumption request after a cold start is the likely one) and whether it happens outside the plan.
+
 - **Delete for good did not start over at the welcome** (`you_delete_everything`, both devices, 2026-12-16 on
   `develop` 8d14f98): the M21 landed on the guide (GE-00), the emulator on ON-05b "Starting point" with its preview
   playing. Two causes. (1) When onboarding finished in this process, erasing the settings sets the guide back to "not
