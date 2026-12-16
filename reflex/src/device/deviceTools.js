@@ -124,7 +124,19 @@ function insideBox(snapshot, nodes, within) {
   if (!within) return nodes;
   // A list names the same container in several languages ("Now listening" / "Đang nghe").
   const names = (Array.isArray(within) ? within : [within]).map(String);
-  const boxes = names.flatMap((name) => findNodes(snapshot, { text: name, exact: true })).filter((node) => node.rect).map((node) => node.rect);
+  // One UI labels a widget with the name and a hint after it ("Phát nhanh. Chạm hai lần và kéo để di chuyển."),
+  // the Pixel launcher with the name alone: a label that starts with the name and a full stop names it too.
+  const named = (node, name) => {
+    const label = String(node.label || '').toLocaleLowerCase();
+    const want = name.toLocaleLowerCase();
+    return label === want || label.startsWith(`${want}.`);
+  };
+  const boxes = names
+    .flatMap((name) => [
+      ...findNodes(snapshot, { text: name, exact: true }),
+      ...findNodes(snapshot, { text: name, exact: false }).filter((node) => named(node, name)),
+    ])
+    .filter((node) => node.rect).map((node) => node.rect);
   return nodes.filter((node) => {
     if (!node.rect || boxes.includes(node.rect)) return false;
     const x = node.rect.x + node.rect.width / 2;

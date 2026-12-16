@@ -74,6 +74,23 @@ test('within keeps the matches inside a widget named so (two widgets both have a
   assert.equal((await session.system_wait_text({ text: '60 MIN LEFT', within: ['Đang nghe', 'Now listening'], timeout: 5 })).found, true, 'a list names one container in several languages');
 });
 
+test('within also takes a One UI widget label: the name, a full stop, then a hint', async () => {
+  const screen = [
+    node({ 'content-desc': 'Phát nhanh. Chạm hai lần và kéo để di chuyển.', bounds: '[39,163][537,875]', package: 'com.sec.android.app.launcher' }),
+    node({ text: 'PHÁT NHANH', bounds: '[162,220][362,266]' }),
+    node({ 'content-desc': 'Phát', bounds: '[348,686][480,818]' }),
+    node({ 'content-desc': 'Đang nghe. Chạm hai lần và kéo để di chuyển.', bounds: '[39,881][1041,1593]', package: 'com.sec.android.app.launcher' }),
+    node({ 'content-desc': 'Phát', bounds: '[854,1406][985,1537]' }),
+    node({ 'content-desc': 'Phát nhanh hơn', bounds: '[0,1700][1000,2000]' }),
+    node({ 'content-desc': 'Phát', bounds: '[100,1800][200,1900]' }),
+  ].join('\n');
+  const { session, taps } = sessionWith([screen]);
+  assert.equal((await session.system_tap_text({ text: 'Phát', exact: true, within: ['Now listening', 'Đang nghe'], timeout: 5 })).ok, true);
+  assert.deepEqual(taps, [{ x: 919.5, y: 1471.5 }]);
+  assert.equal((await session.system_tap_text({ text: 'Phát', exact: true, within: ['Quick play', 'Phát nhanh'], timeout: 5 })).ok, true);
+  assert.deepEqual(taps[1], { x: 414, y: 752 }, 'not the button under "Phát nhanh hơn": only a full stop ends the name');
+});
+
 test('system_wait_text sees System UI and can require a switch-like node to be on or off', async () => {
   const { session } = sessionWith([HOME]);
   assert.equal((await session.system_wait_text({ text: 'calmtone', timeout: 5 })).found, true, 'folded, and System UI is not ignored');

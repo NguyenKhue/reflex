@@ -56,6 +56,12 @@ the alarm (`--skip checkin,reminder`).
 
 ## Found by these plans
 
+- **First widget Play after a force-stop does nothing on the M21** (One UI, `khue_develop` f7b93f9, seen 3 times on
+  2026-12-16): right after `am force-stop` (what `launch: relaunch` does) the Quick play button's tap reaches the app as
+  a Glance callback broadcast (`glance-action:/CALLBACK?…viewId=2131230903`) that starts the process, but no
+  `PLAY_LAST` service start follows and nothing plays; a second tap sends `PLAY_LAST` and plays. `widgets_home` stops
+  there on the M21 (step 7, LISTENING never shows). Not investigated further: whether the widget still holds a layout
+  rendered before the force-stop, and whether a user can hit it (a crash or Settings › Force stop).
 - **Delete for good did not start over at the welcome** (`you_delete_everything`, both devices, 2026-12-16 on
   `develop` 8d14f98): the M21 landed on the guide (GE-00), the emulator on ON-05b "Starting point" with its preview
   playing. Two causes. (1) When onboarding finished in this process, erasing the settings sets the guide back to "not
