@@ -1,0 +1,11 @@
+- to: main/pack
+  intent: "Open the free pack Rain and eaves"
+  steps:
+    - { tool: tap_text, args: { text: [ "Rain and eaves", "Mưa và mái hiên" ] } }
+  status: verified
+
+- to: main/listen
+  intent: "Go back to Listen"
+  steps:
+    - { tool: back, args: {} }
+  status: verified

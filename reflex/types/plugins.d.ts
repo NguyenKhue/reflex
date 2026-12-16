@@ -66,6 +66,8 @@ export interface DeviceBackend extends Plugin {
   swipe?(from: unknown, to: unknown): Promise<unknown>;
   clearLogcat?(): Promise<unknown>;
   readLogcat?(): Promise<string>;
+  /** The device's wall clock: epoch seconds and its UTC offset in minutes (`device_time`). */
+  deviceClock?(): Promise<{ epochSeconds: number; offsetMinutes: number }>;
 }
 
 export interface DecisionRequest {

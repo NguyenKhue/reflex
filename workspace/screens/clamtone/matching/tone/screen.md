@@ -5,4 +5,4 @@ identify:
     - "@string/matching_match_question"
 inputs: []
 ---
-SM-03: ten candidate tones, one at a time. "Yes, that is it" goes on to the fine tune.
+SM-03, 2/3: up to 10 test tones, "Does this sound like your ringing?" Yes / No / Skip this step.

@@ -151,7 +151,7 @@ function tableOf(rows, root) {
 }
 
 async function runSuite({
-  dir, match, platform, serial, udid, app, screenshots = 'fail', useJev = true, jevThreshold, learn = true,
+  dir, match, skip, platform, serial, udid, app, screenshots = 'fail', useJev = true, jevThreshold, learn = true,
   maxJevCalls = 30, actor = 'human', deps = {},
 } = {}) {
   const startedAt = Date.now();
@@ -162,11 +162,15 @@ async function runSuite({
   let root = null;
   try { root = workspace.root(); } catch (_) { root = null; }
 
-  const files = planFiles(dir).filter((file) => !match || file.includes(match));
+  // --skip a,b leaves out the plans whose file name contains any of them (a plan that needs what a device lacks).
+  const skipped = String(skip || '').split(',').map((item) => item.trim()).filter(Boolean);
+  const files = planFiles(dir)
+    .filter((file) => !match || file.includes(match))
+    .filter((file) => !skipped.some((item) => file.includes(item)));
   const suiteId = `suite_${path.basename(dir)}_${stamp(startedAt)}`;
   const reportDir = path.join(workspace.reportsDir(), suiteId);
   fs.mkdirSync(reportDir, { recursive: true });
-  log(`suite ${suiteId} | ${files.length} plan(s) in ${root ? path.relative(root, dir) || '.' : dir}${match ? ` matching "${match}"` : ''}`);
+  log(`suite ${suiteId} | ${files.length} plan(s) in ${root ? path.relative(root, dir) || '.' : dir}${match ? ` matching "${match}"` : ''}${skipped.length ? `, skipping "${skipped.join('", "')}"` : ''}`);
 
   // One device session for the whole suite: opening one costs ~6.6 s on SM-M215F (2026-12-10) before
   // the app is even launched, once per plan. Each run gets a view of it whose close() does nothing; a
@@ -178,7 +182,10 @@ async function runSuite({
     shared = null;
     sharedKey = null;
     if (old) {
-      try { await old.close(); } catch (_) { /* a dead session is gone already */ }
+      let closed = null;
+      try { closed = await old.close(); } catch (_) { /* a dead session is gone already */ }
+      // A session left open keeps its claim on the device: the next tool on it is refused (DEVICE_IN_USE).
+      if (closed && closed.ok === false) log(`warning: device session ${suiteId} did not close (${closed.error}); close it with agent-device close --session ${suiteId}`);
     }
   };
   const openBackend = deps.openSharedBackend || ((options) => require('../core/builtins').createDefaultRegistry().create('device', 'agent-device', options));

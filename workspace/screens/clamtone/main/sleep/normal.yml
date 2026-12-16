@@ -1,0 +1,23 @@
+- to: main/sleeping
+  intent: "Start sleeping"
+  steps:
+    - { tool: tap_text, args: { text: [ "Start sleeping", "Bắt đầu ngủ" ], exact: true } }
+  status: verified
+
+- to: main/listen
+  intent: "Open the Listen tab"
+  steps:
+    - { tool: tap_text, args: { text: [ "Listen", "Nghe" ], exact: true } }
+  status: draft
+
+- to: main/journal
+  intent: "Open the Journal tab"
+  steps:
+    - { tool: tap_text, args: { text: [ "Journal", "Nhật ký" ], exact: true } }
+  status: verified
+
+- to: main/you
+  intent: "Open the You tab"
+  steps:
+    - { tool: tap_text, args: { text: [ "You", "Bạn" ], exact: true } }
+  status: draft

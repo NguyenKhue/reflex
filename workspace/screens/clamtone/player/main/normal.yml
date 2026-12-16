@@ -1,29 +1,17 @@
-- to: main/listen
-  intent: "Go back to the Listen tab"
+- to: player/mixer
+  intent: "Open the Mixer"
   steps:
-    - { tool: tap_text, args: { text: [ "Back", "Quay lại" ], exact: true } }
-  status: verified
-
-- to: player/mix
-  intent: "Open the Mix sheet"
-  steps:
-    - { tool: tap_text, args: { text: [ "Mix", "Phối" ], exact: true } }
+    - { tool: tap_text, args: { text: [ "Mixer" ], exact: true } }
   status: verified
 
 - to: player/timer
-  intent: "Open the sleep timer sheet"
+  intent: "Open the turn-off timer sheet"
   steps:
     - { tool: tap_text, args: { text: [ "Timer", "Hẹn giờ" ], exact: true } }
   status: verified
 
-- to: player/save
-  intent: "Open the Save sheet"
+- to: main/listen
+  intent: "Minimise the player"
   steps:
-    - { tool: tap_text, args: { text: [ "Save", "Lưu" ], exact: true } }
+    - { tool: tap_text, args: { text: [ "Minimise the player", "Thu nhỏ trình phát" ], exact: true } }
   status: verified
-
-- to: main/headphone_prompt
-  intent: "Press Play with no headphones plugged in (Check headphones when starting is on)"
-  steps:
-    - { tool: tap_text, args: { text: [ "Play", "Phát" ], exact: true } }
-  status: draft

@@ -1,5 +1,5 @@
 - to: matching/fine
-  intent: "Accept the first candidate tone"
+  intent: "The first tone matches"
   steps:
-    - { tool: tap_text, args: { text: [ "Yes, that is it", "Đúng, chính nó" ], exact: true } }
+    - { tool: tap_text, args: { text: [ "Yes", "Có" ], exact: true } }
   status: verified

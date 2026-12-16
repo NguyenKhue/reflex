@@ -1,5 +1,5 @@
 - to: matching/profile
-  intent: "Finish the fine tune and open the profile"
+  intent: "Save the tone"
   steps:
-    - { tool: tap_text, args: { text: [ "Done", "Xong" ], exact: true } }
+    - { tool: tap_text, args: { text: [ "That’s it, save", "Đúng rồi, lưu" ], exact: true } }
   status: verified

@@ -2,11 +2,7 @@
 id: matching/profile
 identify:
   anyText:
-    - "@string/matching_profile_save"
-  noneText:
-    - "@string/matching_preview_hint"
+    - "@string/matching_profile_label"
 inputs: []
 ---
-SM-05 with no preview running: the measured tone, "Make my sound" and, on the free plan, "Hear it free for a minute"
-("Hear it again" once a preview has run to its end). The preview hint is excluded so the running preview identifies
-as matching/preview instead.
+SM-05: your ear profile (the frequency, the date, headphones) playing as a preview. "Save and play My sound" saves it and returns to where measuring started.

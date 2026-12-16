@@ -1,0 +1,5 @@
+- to: main/onboarding_match
+  intent: "The tone is audible: continue"
+  steps:
+    - { tool: tap_text, args: { text: [ "I can hear it, continue", "Nghe rõ rồi, tiếp tục" ], exact: true } }
+  status: verified

@@ -1,0 +1,5 @@
+- to: main/onboarding_how
+  intent: "Continue to how it works"
+  steps:
+    - { tool: tap_text, args: { text: [ "Continue", "Tiếp tục" ], exact: true } }
+  status: verified

@@ -715,6 +715,40 @@ test('(raw look) an exception rule that matches only the raw tree fires, then th
   assert.ok(backend.log.some((item) => item.kind === 'press' && item.label === 'Minimize'), 'the raw-only button was pressed');
 });
 
+test('(system look) a rule that matches only a System UI window is tapped there, then the case gets another go', async () => {
+  const HINT_RULE = { id: 'immersive_mode_hint', when: { allText: ['Viewing full screen', 'Got it'] }, do: { tap: 'Got it' } };
+  const { run, backend } = setup({
+    start: 'home_covered',
+    screens: { home: { normal: [CASE_HOME_LOGIN], exceptions: [HINT_RULE] } },
+    deviceScreens: COVERED.screens,
+    moves: COVERED.moves,
+  });
+  // The app's tree never shows the hint; only a read of every window does, and its tap uncovers the page.
+  const appSnapshot = backend.snapshot.bind(backend);
+  let hintUp = true;
+  backend.systemScreen = async () => {
+    const shown = await appSnapshot();
+    if (!hintUp) return shown;
+    const hint = [
+      { text: 'Viewing full screen', rect: { x: 0, y: 0, width: 400, height: 40 } },
+      { text: 'Got it', rect: { x: 300, y: 200, width: 80, height: 40 }, clickable: true },
+    ];
+    return { ...shown, nodes: [...shown.nodes, ...hint] };
+  };
+  const taps = [];
+  backend.systemTap = async (point) => {
+    taps.push(point);
+    hintUp = false;
+    backend.screen = 'home';
+    return { ok: true };
+  };
+  const result = await run([{ at: 'core/home', to: 'core/login_phone' }]);
+
+  assert.equal(result.status, 'pass');
+  assert.equal(backend.screen, 'login_phone');
+  assert.deepEqual(taps, [{ x: 340, y: 220 }], 'Got it was tapped at its centre, outside the app');
+});
+
 test('(raw look) with no rule for it, the decider is handed the raw tree and can pick the hidden button', async () => {
   const jev = jevQueue(['Tap "Minimize"', 'Tap "Đăng nhập"']);
   const { run, backend } = coveredSetup({ jev });
@@ -813,7 +847,7 @@ test('(L1 → L0) an at == to leg never runs its steps twice', async () => {
   assert.equal(backend.log.filter((item) => item.kind === 'press' && item.label === 'Đăng nhập').length, 1);
 });
 
-test('an arrival hands the screen and its snapshot to onSeen, the samples plan validate checks', async () => {
+test('an arrival hands the screen and its snapshot to onSeen, the samples plan validate checks, and so does the plan\'s start screen', async () => {
   const { run, ctx } = setup({
     inputs: ['phone'],
     data: { phone: PHONE },
@@ -823,7 +857,8 @@ test('an arrival hands the screen and its snapshot to onSeen, the samples plan v
   ctx.onSeen = (screen, snapshot) => seen.push([screen, Array.isArray(snapshot && snapshot.nodes)]);
   const result = await run([{ at: 'core/home', to: 'core/login_method' }]);
   assert.equal(result.status, 'pass');
-  assert.deepEqual(seen, [['core/login_method', true]], 'only the screen a leg arrived on, once');
+  assert.deepEqual(seen, [['core/home', true], ['core/login_method', true]], 'the first leg\'s start screen once, then the screen it arrived on');
+
 });
 
 test('an arrival read through the uiautomator fallback is not a sample of the screen', async () => {

@@ -2,8 +2,7 @@
 id: main/report
 identify:
   anyText:
-    - "@string/report_days"
+    - "@string/report_disclaimer"
 inputs: []
 ---
-30-day report (JR-03): average, days logged, a chart, the most common factors, Export PDF / Share with doctor.
-Identified by one distinctive text in English or Vietnamese (the app follows the device language).
+30-day report (JR-03): average ringing level, easier days, listening and good nights. PDF export is Premium.

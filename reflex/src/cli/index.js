@@ -17,7 +17,7 @@ Usage: reflex <command> [options] [--workspace <dir>] [--json]
   plan validate <plan>                                check a flow plan and its screens without touching the device
   run <plan> [--case id] [--serial s] [--platform p] [--app pkg]
              [--screenshots all|fail|none] [--no-jev] [--jev-threshold n] [--no-learn] [--run-id id] [--max-jev-calls n] [--agent]
-  run <folder> [--match text] [run options except --case/--run-id]
+  run <folder> [--match text] [--skip text,text] [run options except --case/--run-id]
              every *.plan.md in the folder in name order; one pass/fail table (reports/suite_*/suite.md)
   resume <runId> [--plan p] [--agent]                continue a run that stopped with needs_agent (from its leg)
   --agent                                             mark the caller as an agent: refuse plans/resumes that would enter credentials (always on for the MCP server)
@@ -27,7 +27,7 @@ Usage: reflex <command> [options] [--workspace <dir>] [--json]
   screen identify --app <key> [--serial s] [--platform p]   which screen the device shows now
   stats [--plan name] [--platform p] [--since date]    pass / straight-through / decider-call rates from the run ledger
   knowledge review --app <key> [--status review|all|learned|draft|verified]   cases and rules the runner learned, with their counters
-  strings import <app> <dir>   read every values*/strings.xml of an app checkout into screens/<app>/_app/strings.yml; plans then write "@string/<key>"
+  strings import <app> <dir>   read every values*/*.xml string file of an app checkout into screens/<app>/_app/strings.yml; plans then write "@string/<key>"
   app init <key> --package <android package> [--activity a] [--bundle-id <ios id>]   register a new app: manifest entry + screens/<key>/_app/
   supervise <plan> [run options] [--agent-cmd "<cmd>"] [--agent-env A,B] [--max-rounds n] [--no-resume] [--agent-timeout-min n] [--agent]
              run; on needs_agent hand the run to an agent command, keep its knowledge edits provisional
@@ -129,6 +129,7 @@ async function main(argv) {
           const { exitCode } = await runSuite({
             dir,
             match: str(flags, 'match') || undefined,
+            skip: str(flags, 'skip') || undefined,
             platform,
             serial,
             udid,

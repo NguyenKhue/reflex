@@ -2,8 +2,8 @@
 name: clamtone_premium_from_you
 app: clamtone
 platforms: [android]
-goal: "Open Premium from the Free plan card on the You tab, check the plans are offered, and close it without buying (read-only)"
-request: "Luồng thường: mở Premium từ tab Bạn rồi đóng"
+goal: "Open Premium from You and close it without buying (read-only)"
+request: "v7: PW-01 từ tab Bạn"
 status: draft
 inputs: []
 options: { legTimeoutMs: 60000, stepTimeoutMs: 30000 }
@@ -13,13 +13,12 @@ flow:
   - at: main/you
     to: paywall/main
     checks:
-      - { tool: assert_text, args: { text: "@string/paywall_start_trial", exact: true } }
+      - { tool: assert_text, args: { text: "@string/paywall_restore", exact: true } }
   - { at: paywall/main, to: main/you }
 verify:
-  - { tool: assert_text, args: { text: "@string/settings_free", exact: true, timeout: 5000 } }
+  - { tool: assert_text, args: { text: "@string/settings_section", exact: true, timeout: 5000 } }
 ---
 
-# ClamTone — Premium from the You tab
+# ClamTone v7 — Premium from You
 
-Needs the free plan. Never buys: Premium is closed with "Close". Without a store key the plans may not load; the
-check is on the trial button, which is there either way.
+Never buys: a debug build without a store key shows "—" for prices and a disabled Continue anyway.

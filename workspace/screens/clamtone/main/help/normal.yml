@@ -1,5 +1,11 @@
-- to: main/safety
-  intent: "Back to Listening safely"
+- to: guide/step
+  intent: "Replay the guide"
+  steps:
+    - { tool: tap_text, args: { text: [ "Show me the guide", "Xem hướng dẫn" ], exact: true } }
+  status: verified
+
+- to: main/you
+  intent: "Back to You"
   steps:
     - { tool: back, args: {} }
-  status: draft
+  status: verified

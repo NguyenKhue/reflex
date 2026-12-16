@@ -24,18 +24,28 @@ const DEVICE_TOOL_SPECS = [
   { name: 'tap_text', args: { text: 'visible text', exact: false, timeout: 5000, index: 0, within: 'test id (optional)', settle: true, raw: false }, desc: 'wait for a text and tap the matching element; within keeps only matches inside an element with that test id (the same name on a card and on a list row); index picks among several matches (-1 = the last, lowest on screen); raw: true looks in the full, uncollapsed tree, for a node the default tree hides' },
   { name: 'tap_within', args: { text: 'visible text or label of the container', exact: false, fx: 'fraction 0..1 across the container', fy: 'fraction 0..1 down the container', within: 'test id (optional)', timeout: 5000, settle: true }, desc: 'tap a point inside an element by fraction of its box, for canvases and web views that expose no text of their own (a seat map)' },
   { name: 'swipe_within', args: { text: 'visible text or label of the container', exact: false, fx1: 0.5, fy1: 0.75, fx2: 0.5, fy2: 0.25, durationMs: 0, index: 0, within: 'test id (optional)', timeout: 5000 }, desc: 'drag from one point to another, both given as fractions of the container box: scrolls lists that ignore the scroll command (a swipe up scrolls down); durationMs > 0 drags slowly; within keeps only matches inside an element with that test id; index picks among several matches (-1 = the last, lowest on screen)' },
+  { name: 'long_press_text', args: { text: 'visible text', exact: false, holdMs: 1000, timeout: 5000, index: 0, within: 'test id (optional)' }, desc: 'wait for a text and hold a finger on the matching element for holdMs (a hold-to-unlock button, a context menu)' },
   { name: 'tap_if_present_text', args: { text: 'visible text', exact: false, timeout: 1500, settle: true }, desc: 'tap an optional element; never fails the step' },
   { name: 'fill', args: { label: 'field label/placeholder, or a list of them for a rotating placeholder (optional)', index: 0, text: 'value to type', timeout: 5000, verify: true, charDelayMs: 0, bulk: false }, desc: 'type into an editable field (bulk: true = clear with one adb call and type the whole value with one, Android ASCII only; with verify it falls back to key-by-key when the app scrambled it), read it back and retype slowly if the app scrambled it (charDelayMs: pause after every key, for fields that search on each key); the value is never echoed back' },
   { name: 'fill_otp_from_api', args: { phone: 'login phone', waitText: 'text that marks the OTP screen (optional)', unlessText: 'text meaning OTP was skipped (optional)', timeout: 20000, index: 0, label: 'field label/placeholder (optional; needed on iOS Compose, where only the placeholder is in the tree)', attempts: 5, intervalMs: 2000 }, desc: 'fetch the login OTP from the UAT OTP API and type it into the OTP field; the code is never echoed back' },
-  { name: 'wait_text', args: { text: 'visible text', exact: false, timeout: 10000 }, desc: 'wait until a text is visible' },
-  { name: 'wait_any_text', args: { texts: ['…'], timeout: 10000 }, desc: 'wait for the first of several branching texts' },
+  { name: 'wait_text', args: { text: 'visible text', exact: false, checked: 'true|false (optional: the switch on that label must be on / off)', within: 'test id (optional)', timeout: 10000 }, desc: 'wait until a text is visible' },
+  { name: 'wait_any_text', args: { texts: ['…'], exact: false, checked: 'true|false (optional: only a label whose switch is on / off counts)', timeout: 10000, required: 'false: none appearing is value "" (for saveAs + when), not a failure' }, desc: 'wait for the first of several branching texts; with checked and required: false it probes a switch without failing' },
   { name: 'wait_stable_texts', args: { pattern: 'regex over visible texts', minMatches: 1, stableMs: 15000, timeout: 300000, continueOnTimeout: false }, desc: 'wait until the visible texts matching a regexp stop changing (progress counters without a done marker); continueOnTimeout accepts the budget cut-off instead of failing' },
-  { name: 'assert_text', args: { text: 'visible text', exact: false, timeout: 3000 }, desc: 'assert a text is visible now' },
+  { name: 'assert_text', args: { text: 'visible text', exact: false, checked: 'true|false (optional: the switch on that label must be on / off)', within: 'test id (optional)', timeout: 3000 }, desc: 'assert a text is visible now' },
   { name: 'assert_absent', args: { text: 'visible text', exact: false, timeout: 3000 }, desc: 'assert a text is no longer visible' },
   { name: 'assert_value', args: { value: '{capturedKey}', match: 'regex (optional)', notMatch: 'regex (optional)' }, desc: 'assert a captured value (interpolated from data) matches / does not match a regexp' },
   { name: 'scroll', args: { direction: 'down|up', amount: 0.5 }, desc: 'scroll the current screen once' },
   { name: 'scroll_to_text', args: { text: 'visible text (or a list of alternatives)', direction: 'down', maxSwipes: 6 }, desc: 'scroll until a text is visible' },
   { name: 'back', args: {}, desc: 'press the system back button' },
+  { name: 'system_key', args: { key: 'home|back|notifications|quick_settings|collapse' }, desc: 'Android-only: go to the home screen, press Back, or open / close the notification shade or Quick Settings, outside the app' },
+  { name: 'system_wait_text', args: { text: 'visible text or content description', exact: false, checked: 'true|false (optional: a switch-like node such as a Quick Settings tile must be on / off)', within: 'exact label of a container, e.g. a widget name (optional)', timeout: 10000 }, desc: 'Android-only: wait for a text in any window (home screen widgets, the shade, a launcher dialog), not just the app' },
+  { name: 'system_wait_any_text', args: { texts: ['…'], exact: false, within: 'exact label of a container (optional)', timeout: 3000 }, desc: 'Android-only: which of several texts shows in any window; never fails, value is the match or "" (use with saveAs + when)' },
+  { name: 'system_tap_text', args: { text: 'visible text or content description', exact: false, within: 'exact label of a container, e.g. a widget name (optional)', timeout: 5000, index: 0 }, desc: 'Android-only: tap a text in any window through adb (a widget button, a Quick Settings tile, a launcher dialog), also when the tap leaves the app' },
+  { name: 'system_capture_text', args: { pattern: 'regex over texts and descriptions', within: 'exact label of a container (optional)', timeout: 5000 }, desc: 'Android-only: the first text in any window matching a regexp, as the step value (saveAs it, then compare after an action)' },
+  { name: 'device_time', args: { addMinutes: 0, roundUpTo: 1, format: '%H:%M (%H %-H hour, %M %-M minute; %- drops the leading zero)', at: 'H:mm to reformat instead of reading the clock (optional)' }, desc: "the device clock (plus addMinutes, rounded up to roundUpTo minutes) as the step value, e.g. a reminder a few minutes from now; with `at`, reformats a time saved earlier, so an hour label and a minute label always come from one reading" },
+  { name: 'system_expand_notification', args: { title: 'notification title (or a list of alternatives)', until: 'text that shows once it is expanded, e.g. an action', timeout: 10000 }, desc: "Android-only: in the open shade, expand the notification whose row holds the title, by its own expand button (found by id, so in any language), unless `until` already shows in that row; then wait for `until`. A One UI shade shows a notification's actions only once it is expanded" },
+  { name: 'system_assert_absent', args: { text: 'visible text or content description', exact: false, timeout: 3000 }, desc: 'Android-only: assert a text is gone from every window' },
+  { name: 'system_scroll_to_text', args: { text: 'visible text (or a list of alternatives)', direction: 'left|right|up|down', fy: 0.5, maxSwipes: 4, required: true }, desc: 'Android-only: swipe across the whole screen (launcher pages, Quick Settings pages) until a text shows in any window; required: false never fails and leaves value "" when it is not found' },
   { name: 'keyboard', args: { action: 'enter|dismiss' }, desc: 'press the on-screen keyboard action key (enter: submits a search field and closes the keyboard) or hide it (dismiss); unlike back it never leaves the screen' },
   { name: 'clear_logcat', args: {}, desc: 'Android-only: clear the logcat buffer' },
   { name: 'expect_logcat', args: { pattern: 'regex', timeout: 60000 }, desc: 'Android-only: wait for a regexp to appear in logcat' },
@@ -48,7 +58,7 @@ const DEVICE_TOOL_SPECS = [
 ];
 
 /** Tools whose `found` flag is an assertion outcome, not an action result. */
-const DEVICE_ASSERTIONS = new Set(['wait_text', 'wait_any_text', 'wait_stable_texts', 'assert_text', 'assert_absent', 'assert_value', 'expect_logcat', 'jev_verify']);
+const DEVICE_ASSERTIONS = new Set(['wait_text', 'wait_any_text', 'wait_stable_texts', 'assert_text', 'assert_absent', 'assert_value', 'expect_logcat', 'jev_verify', 'system_wait_text', 'system_assert_absent']);
 
 /** A readable number: optional sign, digits, an optional `a / b` ratio, an optional unit. */
 const DEFAULT_VALUE_PATTERN = '^-?[\\d.,]+(\\s*/\\s*[\\d.,]+)?\\s*(ms|%|MB|GB|KB|fps)?$';
@@ -64,7 +74,9 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 // slow retypes a scrambled value gets, and which values can be compared at all.
 const FILL_SETTLE_MS = 1500;
 const FILL_RETRIES = 2;
-const VERIFIABLE_TEXT = /^[A-Za-z0-9@._+-]+$/;
+// Words with spaces ("Reflex mix") are read back too: normalizeTyped drops the spaces on both sides. Without
+// it, an Android test IME that never committed the keys left the field's old text and fill still said ok.
+const VERIFIABLE_TEXT = /^[A-Za-z0-9@._+ -]+$/;
 const MASKED = /^[•●*·]+$/;
 /** A formatted value ("034 876 8190", "0348-768-190") compares equal to what was typed. */
 const normalizeTyped = (value) => String(value || '').replace(/[\s.\-]/g, '');
@@ -91,6 +103,52 @@ function scopeTo(snapshot, nodes, within) {
   });
 }
 
+/**
+ * On / off of a node or of the smallest switch-like node around it: a Quick Settings tile is a
+ * checkable container whose label sits in a child text ("CalmTone"). null when there is none.
+ */
+function switchState(snapshot, node) {
+  if (typeof node.checked === 'boolean') return node.checked;
+  if (!node.rect) return null;
+  const x = node.rect.x + node.rect.width / 2;
+  const y = node.rect.y + node.rect.height / 2;
+  const around = ((snapshot && snapshot.nodes) || [])
+    .filter((other) => typeof other.checked === 'boolean' && other.rect
+      && x >= other.rect.x && x <= other.rect.x + other.rect.width && y >= other.rect.y && y <= other.rect.y + other.rect.height)
+    .sort((a, b) => a.rect.width * a.rect.height - b.rect.width * b.rect.height);
+  return around.length ? around[0].checked : null;
+}
+
+/** `scopeTo` for a uiautomator screen, whose containers have a label rather than a test id. */
+function insideBox(snapshot, nodes, within) {
+  if (!within) return nodes;
+  // A list names the same container in several languages ("Now listening" / "Đang nghe").
+  const names = (Array.isArray(within) ? within : [within]).map(String);
+  // One UI labels a widget with the name and a hint after it ("Phát nhanh. Chạm hai lần và kéo để di chuyển."),
+  // the Pixel launcher with the name alone: a label that starts with the name and a full stop names it too.
+  const named = (node, name) => {
+    const label = String(node.label || '').toLocaleLowerCase();
+    const want = name.toLocaleLowerCase();
+    return label === want || label.startsWith(`${want}.`);
+  };
+  const boxes = names
+    .flatMap((name) => [
+      ...findNodes(snapshot, { text: name, exact: true }),
+      ...findNodes(snapshot, { text: name, exact: false }).filter((node) => named(node, name)),
+    ])
+    .filter((node) => node.rect).map((node) => node.rect);
+  // Keep only the outermost boxes: in Vietnamese the Now listening widget is named "Đang nghe" and its header reads
+  // "ĐANG NGHE", so the header is both a match and a would-be container, and must not be dropped as one.
+  const inside = (a, b) => a !== b && a.x >= b.x && a.y >= b.y && a.x + a.width <= b.x + b.width && a.y + a.height <= b.y + b.height;
+  const outer = boxes.filter((box) => !boxes.some((other) => inside(box, other)));
+  return nodes.filter((node) => {
+    if (!node.rect || outer.includes(node.rect)) return false;
+    const x = node.rect.x + node.rect.width / 2;
+    const y = node.rect.y + node.rect.height / 2;
+    return outer.some((rect) => x >= rect.x && x <= rect.x + rect.width && y >= rect.y && y <= rect.y + rect.height);
+  });
+}
+
 function createDeviceSession({ backend, jev = null, reportDir, appDefaults = {}, pollMs = 250, otpProvider = null }) {
   if (!backend) throw new Error('createDeviceSession requires a device backend');
   const root = reportDir || process.cwd();
@@ -107,16 +165,45 @@ function createDeviceSession({ backend, jev = null, reportDir, appDefaults = {},
    * Snapshot until `findNodes` matches, or the timeout expires. `text` may list alternatives (a
    * placeholder that rotates between phrases): the first one on screen wins.
    */
-  async function waitFor({ text, exact = false, editable, timeout = 0, raw = false, within }) {
+  async function waitFor({ text, exact = false, editable, timeout = 0, raw = false, within, checked }) {
     const deadline = Date.now() + Math.max(0, Number(timeout) || 0);
     const texts = Array.isArray(text) ? text : [text];
+    // `checked` keeps only a label whose switch (the node itself, or the smallest checkable box around it) is on / off.
+    const wantChecked = checked === undefined || checked === null ? null : String(checked) === 'true';
     for (;;) {
       const snapshot = raw ? await backend.snapshot({ raw: true }) : await backend.snapshot();
       for (const each of texts) {
-        const nodes = scopeTo(snapshot, findNodes(snapshot, { text: each, exact, editable }), within);
+        const nodes = scopeTo(snapshot, findNodes(snapshot, { text: each, exact, editable }), within)
+          .filter((node) => wantChecked === null || switchState(snapshot, node) === wantChecked);
         if (nodes.length) return { nodes, snapshot };
       }
       if (Date.now() >= deadline) return { nodes: [], snapshot };
+      await sleep(poll);
+    }
+  }
+
+  /**
+   * `waitFor` over every window (uiautomator, System UI included) instead of the app's own tree.
+   * `checked` keeps only switch-like nodes in that state; `within` only nodes inside the box of a
+   * node labelled exactly so (a home screen widget is labelled with its name: two widgets both
+   * have a "Play"). A dump that fails (the screen is mid-transition) counts as an empty screen.
+   */
+  async function waitSystem({ text, exact = false, checked, within, timeout = 0 }) {
+    if (typeof backend.systemScreen !== 'function') throw new Error('this device backend cannot read the system screen');
+    const deadline = Date.now() + Math.max(0, Number(timeout) || 0);
+    const texts = Array.isArray(text) ? text : [text];
+    const wantChecked = checked === undefined || checked === null ? null : String(checked) === 'true';
+    for (;;) {
+      let snapshot = { nodes: [] };
+      try {
+        snapshot = await backend.systemScreen();
+      } catch (_) { /* unreadable right now: try again */ }
+      for (const each of texts) {
+        const nodes = insideBox(snapshot, findNodes(snapshot, { text: each, exact }), within)
+          .filter((node) => wantChecked === null || switchState(snapshot, node) === wantChecked);
+        if (nodes.length) return { nodes, snapshot, matched: each };
+      }
+      if (Date.now() >= deadline) return { nodes: [], snapshot, matched: null };
       await sleep(poll);
     }
   }
@@ -250,6 +337,18 @@ function createDeviceSession({ backend, jev = null, reportDir, appDefaults = {},
       if (!node) return { ok: false, found: false, error: `no element with text "${text}"${within ? ` inside "${within}"` : ''}` };
       if (error) return { ok: false, error };
       return { ok: true, found: true, label: node.text };
+    },
+
+    async long_press_text({ text, exact = false, holdMs = 1000, timeout = 5000, index = 0, within } = {}) {
+      if (!backend.longPress) return { ok: false, error: 'this backend cannot long-press' };
+      const { nodes } = await waitFor({ text, exact, timeout, within });
+      const i = Number(index) || 0;
+      const node = i < 0 ? nodes[nodes.length + i] : nodes[i];
+      if (!node) return { ok: false, found: false, error: `no element with text "${text}"${within ? ` inside "${within}"` : ''}` };
+      return attempt(async () => {
+        await backend.longPress(node, { durationMs: Math.max(1, Math.round(Number(holdMs) || 1000)) });
+        return { ok: true, found: true, label: node.text };
+      });
     },
 
     async tap_within({ text, exact = false, fx, fy, timeout = 5000, settle = true, within } = {}) {
@@ -416,21 +515,25 @@ function createDeviceSession({ backend, jev = null, reportDir, appDefaults = {},
       });
     },
 
-    async wait_text({ text, exact = false, timeout = 10000 } = {}) {
-      const { nodes } = await waitFor({ text, exact, timeout });
+    async wait_text({ text, exact = false, checked, within, timeout = 10000 } = {}) {
+      const { nodes } = await waitFor({ text, exact, checked, within, timeout });
       return { ok: true, found: nodes.length > 0 };
     },
 
-    async wait_any_text({ texts = [], timeout = 10000 } = {}) {
+    async wait_any_text({ texts = [], exact = false, checked, timeout = 10000 } = {}) {
       const wanted = (Array.isArray(texts) ? texts : [texts]).filter((text) => typeof text === 'string' && text);
       const deadline = Date.now() + Math.max(0, Number(timeout) || 0);
+      // `checked` turns it into a probe of a switch: only a label whose switch is in that state counts.
+      const wantChecked = checked === undefined || checked === null ? null : String(checked) === 'true';
       for (;;) {
         const snapshot = await backend.snapshot();
         for (const text of wanted) {
+          const hits = findNodes(snapshot, { text, exact }).filter((node) => wantChecked === null || switchState(snapshot, node) === wantChecked);
           // `value` lets a `saveAs` keep which branch appeared, for a later step's `when`.
-          if (findNodes(snapshot, { text }).length) return { ok: true, found: true, matched: text, value: text };
+          if (hits.length) return { ok: true, found: true, matched: text, value: text };
         }
-        if (Date.now() >= deadline) return { ok: true, found: false };
+        // An empty value (not the whole result) when none appeared, so `when: {match: "^$"}` takes that branch.
+        if (Date.now() >= deadline) return { ok: true, found: false, value: '' };
         await sleep(poll);
       }
     },
@@ -472,8 +575,8 @@ function createDeviceSession({ backend, jev = null, reportDir, appDefaults = {},
       }
     },
 
-    async assert_text({ text, exact = false, timeout = 3000 } = {}) {
-      const { nodes } = await waitFor({ text, exact, timeout });
+    async assert_text({ text, exact = false, checked, within, timeout = 3000 } = {}) {
+      const { nodes } = await waitFor({ text, exact, checked, within, timeout });
       return { ok: true, found: nodes.length > 0 };
     },
 
@@ -529,6 +632,162 @@ function createDeviceSession({ backend, jev = null, reportDir, appDefaults = {},
       return attempt(async () => {
         await backend.back();
         return { ok: true };
+      });
+    },
+
+    async system_key({ key } = {}) {
+      if (typeof backend.systemKey !== 'function') return { ok: false, error: 'this device backend has no system keys' };
+      return attempt(async () => {
+        await backend.systemKey(key);
+        return { ok: true };
+      });
+    },
+
+    async system_wait_text({ text, exact = false, checked, within, timeout = 10000 } = {}) {
+      return attempt(async () => {
+        const { nodes } = await waitSystem({ text, exact, checked, within, timeout });
+        return { ok: true, found: nodes.length > 0 };
+      });
+    },
+
+    async system_wait_any_text({ texts = [], exact = false, within, timeout = 3000 } = {}) {
+      const wanted = (Array.isArray(texts) ? texts : [texts]).filter((text) => typeof text === 'string' && text);
+      return attempt(async () => {
+        const { matched } = await waitSystem({ text: wanted, exact, within, timeout });
+        return { ok: true, found: true, value: matched || '' };
+      });
+    },
+
+    async system_tap_text({ text, exact = false, within, timeout = 5000, index = 0 } = {}) {
+      if (typeof backend.systemTap !== 'function') return { ok: false, error: 'this device backend cannot tap outside the app' };
+      return attempt(async () => {
+        const { nodes } = await waitSystem({ text, exact, within, timeout });
+        const i = Number(index) || 0;
+        const node = i < 0 ? nodes[nodes.length + i] : nodes[i];
+        if (!node || !node.rect) return { ok: false, found: false, error: `no element with text "${text}"${within ? ` inside "${[].concat(within).join('" / "')}"` : ''} in any window` };
+        await backend.systemTap({ x: node.rect.x + node.rect.width / 2, y: node.rect.y + node.rect.height / 2 });
+        return { ok: true, found: true, label: node.text };
+      });
+    },
+
+    async system_capture_text({ pattern, within, timeout = 5000 } = {}) {
+      let regex;
+      try {
+        regex = new RegExp(pattern);
+      } catch (_) {
+        return { ok: false, error: `invalid pattern: ${pattern}` };
+      }
+      if (typeof backend.systemScreen !== 'function') return { ok: false, error: 'this device backend cannot read the system screen' };
+      const deadline = Date.now() + Math.max(0, Number(timeout) || 0);
+      for (;;) {
+        let snapshot = { nodes: [] };
+        try {
+          snapshot = await backend.systemScreen();
+        } catch (_) { /* unreadable right now */ }
+        const pool = insideBox(snapshot, (snapshot.nodes || []).filter((node) => node.rect), within);
+        const hit = pool.map((node) => [node.text, node.value]).flat().find((text) => text && regex.test(text));
+        if (hit) return { ok: true, found: true, value: hit };
+        if (Date.now() >= deadline) return { ok: false, found: false, error: `no text matching /${pattern}/${within ? ` inside "${[].concat(within).join('" / "')}"` : ''} in any window` };
+        await sleep(poll);
+      }
+    },
+
+    async device_time({ addMinutes = 0, roundUpTo = 1, format = '%H:%M', at } = {}) {
+      let total;
+      if (at !== undefined && at !== null && at !== '') {
+        const match = /^(\d{1,2}):(\d{2})$/.exec(String(at).trim());
+        if (!match) return { ok: false, error: `at must be H:mm, got "${at}"` };
+        total = Number(match[1]) * 60 + Number(match[2]);
+      } else {
+        if (typeof backend.deviceClock !== 'function') return { ok: false, error: 'this device backend cannot read the device clock' };
+        let clock;
+        try {
+          clock = await backend.deviceClock();
+        } catch (error) {
+          return { ok: false, error: `cannot read the device clock: ${error.message}` };
+        }
+        // Whole minutes of local wall time: the seconds are dropped, so addMinutes is the margin before the time comes.
+        total = Math.floor((Number(clock.epochSeconds) + Number(clock.offsetMinutes) * 60) / 60);
+        total += Number(addMinutes) || 0;
+        const step = Math.max(1, Number(roundUpTo) || 1);
+        total = Math.ceil(total / step) * step;
+      }
+      total = ((total % 1440) + 1440) % 1440;
+      const hour = Math.floor(total / 60);
+      const minute = total % 60;
+      const pad = (n) => String(n).padStart(2, '0');
+      // strftime's tokens, not {H}: braces are the plan's own variables and would be interpolated first.
+      const tokens = { '%H': pad(hour), '%-H': String(hour), '%M': pad(minute), '%-M': String(minute) };
+      return { ok: true, found: true, value: String(format).replace(/%-?[HM]/g, (token) => tokens[token]) };
+    },
+
+    async system_expand_notification({ title, until, timeout = 10000 } = {}) {
+      if (typeof backend.systemTap !== 'function') return { ok: false, error: 'this device backend cannot tap outside the app' };
+      return attempt(async () => {
+        const center = (rect) => ({ x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 });
+        const inside = (rect, point) => point.x >= rect.x && point.x <= rect.x + rect.width && point.y >= rect.y && point.y <= rect.y + rect.height;
+        // The notification's own row: the smallest expandable row around its title.
+        // `@string/…` arrives as every translation: look for each one (findNodes takes a single text).
+        const titles = [].concat(title).filter(Boolean);
+        const untils = [].concat(until || []).filter(Boolean);
+        const findAny = (snapshot, texts) => texts.flatMap((text) => findNodes(snapshot, { text })).filter((node) => node.rect);
+        const rowOf = (snapshot) => {
+          const hit = findAny(snapshot, titles)[0];
+          if (!hit) return null;
+          const rows = (snapshot.nodes || []).filter((node) => node.rect && /expandableNotificationRow$/.test(node.identifier || '') && inside(node.rect, center(hit.rect)));
+          rows.sort((a, b) => a.rect.width * a.rect.height - b.rect.width * b.rect.height);
+          return rows[0] || null;
+        };
+        const untilIn = (snapshot, row) => untils.length > 0 && findAny(snapshot, untils).some((node) => !row || inside(row.rect, center(node.rect)));
+        const { nodes, snapshot } = await waitSystem({ text: title, timeout });
+        if (!nodes.length) return { ok: false, found: false, error: `no notification titled "${[].concat(title).join('" / "')}" in the shade` };
+        const row = rowOf(snapshot);
+        if (untilIn(snapshot, row)) return { ok: true, found: true, expanded: false };
+        const button = row && (snapshot.nodes || []).find((node) => node.rect && /(^|\/)expand_button$/.test(node.identifier || '') && inside(row.rect, center(node.rect)));
+        if (!button) return { ok: false, found: false, error: `the notification "${nodes[0].text}" has no expand button${until ? ` and "${[].concat(until).join('" / "')}" is not in it` : ''}` };
+        await backend.systemTap(center(button.rect));
+        if (!until) return { ok: true, found: true, expanded: true };
+        const shown = await waitSystem({ text: until, timeout });
+        return shown.nodes.length
+          ? { ok: true, found: true, expanded: true }
+          : { ok: false, found: false, error: `expanded "${nodes[0].text}", but "${[].concat(until).join('" / "')}" did not show` };
+      });
+    },
+
+    async system_assert_absent({ text, exact = false, timeout = 3000 } = {}) {
+      if (typeof backend.systemScreen !== 'function') return { ok: false, error: 'this device backend cannot read the system screen' };
+      const deadline = Date.now() + Math.max(0, Number(timeout) || 0);
+      for (;;) {
+        let snapshot = null;
+        try {
+          snapshot = await backend.systemScreen();
+        } catch (_) { /* unreadable: not proof of absence */ }
+        if (snapshot && !findNodes(snapshot, { text, exact }).length) return { ok: true, found: true };
+        if (Date.now() >= deadline) return { ok: true, found: false };
+        await sleep(poll);
+      }
+    },
+
+    async system_scroll_to_text({ text, direction = 'left', fy = 0.5, maxSwipes = 4, required = true } = {}) {
+      if (typeof backend.systemSwipe !== 'function') return { ok: false, error: 'this device backend cannot swipe outside the app' };
+      const max = Math.max(0, Number(maxSwipes) || 0);
+      return attempt(async () => {
+        // A launcher's Home goes back to the page last seen (One UI), not the first one: when the pages run out
+        // in the asked direction, come back the other way, as far again plus the pages already crossed.
+        const opposite = { left: 'right', right: 'left', up: 'down', down: 'up' }[direction];
+        const passes = opposite ? [[direction, max], [opposite, max * 2]] : [[direction, max]];
+        for (const [way, swipes] of passes) {
+          for (let swipe = 0; swipe <= swipes; swipe += 1) {
+            const { nodes } = await waitSystem({ text, timeout: 0 });
+            if (nodes.length) return { ok: true, found: true, label: nodes[0].text, value: nodes[0].text };
+            if (swipe === swipes) break;
+            await backend.systemSwipe(way, { fy });
+            await sleep(600);
+          }
+        }
+        // Not required: a probe (is the widget already on a home page?) whose empty value a later `when` reads.
+        if (!required) return { ok: true, found: true, value: '' };
+        return { ok: false, found: false, error: `no element with text "${text}" in any window after ${max} swipes each way` };
       });
     },
 

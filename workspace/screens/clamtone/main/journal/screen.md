@@ -2,12 +2,11 @@
 id: main/journal
 identify:
   anyText:
-    - 30-day report
-    - Báo cáo 30 ngày
+    - "@string/journal_empty_body"
+    - "@string/journal_this_week"
   noneText:
-    # The report's own title is "30-day report" too.
-    - "@string/report_days"
+    - "@string/entry_title"
+    - "@string/report_disclaimer"
 inputs: []
 ---
-Daily check-ins with a week/month chart. Read-only in plans: nothing is saved.
-Identified by one distinctive text in English or Vietnamese (the app follows the device language).
+Journal tab (JR-01/01b): this week, the 30-day report row and "Log today". Empty until the first entry.

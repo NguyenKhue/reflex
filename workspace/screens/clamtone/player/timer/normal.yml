@@ -1,5 +1,5 @@
 - to: player/main
-  intent: "Close the timer sheet with Done"
+  intent: "Close the sheet without a change"
   steps:
-    - { tool: tap_text, args: { text: ["Done", "Xong"], exact: true } }
-  status: draft
+    - { tool: back, args: {} }
+  status: verified

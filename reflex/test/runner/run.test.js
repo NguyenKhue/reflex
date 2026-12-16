@@ -484,7 +484,20 @@ test('a teardown step that fails is a warning even when its at == to leg "arrive
   const { deps } = deviceDeps('home');
   const { summary } = await runPlan({ planPath: 'plans/example/td_step.plan.md', caseId: 'a', runId: 'td5', screenshots: 'none', deps });
   assert.equal(summary.status, 'pass', 'still not part of the verdict');
-  assert.match(summary.rows[0].warnings.join('\n'), /^teardown step failed at teardown leg 1: /m);
+  assert.match(summary.rows[0].warnings.join('\n'), /^teardown fail at teardown leg 1: /m);
+});
+
+test('a flow leg with at == to fails when one of its own steps fails, instead of "arriving" unchecked', async () => {
+  const selfLeg = PLAN
+    .replace('name: run_fixture', 'name: self_leg')
+    .replace('  - { at: core/home, to: core/password, intent: "Walk from Home to the password screen" }\n',
+      '  - { at: core/home, to: core/password, intent: "Walk from Home to the password screen" }\n'
+      + '  - at: core/password\n    to: core/password\n    steps:\n      - { tool: assert_text, args: { text: "Không có chữ này", exact: true, timeout: 5 } }\n');
+  fs.writeFileSync(path.join(root, 'plans', 'example', 'self_leg.plan.md'), selfLeg);
+  const { deps } = deviceDeps('home');
+  const { summary } = await runPlan({ planPath: 'plans/example/self_leg.plan.md', caseId: 'a', runId: 'self1', screenshots: 'none', deps });
+  assert.equal(summary.status, 'fail');
+  assert.match(summary.rows[0].error, /core\/password → core\/password: leg steps\) failed: step 1 \(assert_text\): assert_text did not find/);
 });
 
 test('a run puts back the device settings that changed while it ran, and says which', async () => {

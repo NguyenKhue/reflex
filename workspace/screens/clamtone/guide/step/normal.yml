@@ -1,0 +1,5 @@
+- to: main/listen
+  intent: "Leave the guide"
+  steps:
+    - { tool: tap_text, args: { text: [ "Skip guide", "Bỏ qua hướng dẫn" ], exact: true } }
+  status: verified

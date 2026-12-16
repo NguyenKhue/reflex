@@ -1,0 +1,5 @@
+- to: guide/intro
+  intent: "Finish onboarding"
+  steps:
+    - { tool: tap_text, args: { text: [ "Start listening", "Vào nghe" ], exact: true } }
+  status: verified

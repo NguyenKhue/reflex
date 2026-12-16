@@ -1,10 +1,58 @@
+- to: main/safety
+  intent: "Open Safe listening"
+  steps:
+    - { tool: tap_text, args: { text: [ "Safe listening", "Nghe an toàn" ] } }
+  status: verified
+
+- to: main/notifications
+  intent: "Open Notifications"
+  steps:
+    - { tool: tap_text, args: { text: [ "Notifications", "Thông báo" ] } }
+  status: verified
+
+- to: main/widgets
+  intent: "Open Widgets and shortcuts"
+  steps:
+    - { tool: tap_text, args: { text: [ "Widgets and shortcuts", "Widget và lối tắt" ] } }
+  status: verified
+
+- to: main/language
+  intent: "Open Language"
+  steps:
+    - { tool: tap_text, args: { text: [ "Language", "Ngôn ngữ" ] } }
+  status: verified
+
+- to: main/help
+  intent: "Open Help"
+  steps:
+    - { tool: tap_text, args: { text: [ "Help", "Trợ giúp" ] } }
+  status: verified
+
+- to: paywall/main
+  intent: "Open Premium"
+  steps:
+    - { tool: tap_text, args: { text: [ "Premium", "Gói Premium" ] } }
+  status: verified
+
+- to: main/profile
+  intent: "Open the sound profile (after a tone was saved)"
+  steps:
+    - { tool: tap_text, args: { text: [ "Sound profile", "Hồ sơ âm" ] } }
+  status: verified
+
+- to: matching/intro
+  intent: "Measure the tone from the sound profile row (no tone saved yet)"
+  steps:
+    - { tool: tap_text, args: { text: [ "Sound profile", "Hồ sơ âm" ] } }
+  status: verified
+
 - to: main/listen
   intent: "Open the Listen tab"
   steps:
     - { tool: tap_text, args: { text: [ "Listen", "Nghe" ], exact: true } }
   status: verified
 
-- to: main/nights
+- to: main/sleep
   intent: "Open the Sleep tab"
   steps:
     - { tool: tap_text, args: { text: [ "Sleep", "Ngủ" ], exact: true } }
@@ -14,36 +62,4 @@
   intent: "Open the Journal tab"
   steps:
     - { tool: tap_text, args: { text: [ "Journal", "Nhật ký" ], exact: true } }
-  status: draft
-
-- to: main/text_size
-  intent: "Open the Larger text picker (a sheet, not a screen of its own)"
-  steps:
-    - { tool: scroll_to_text, args: { text: [ "Larger text", "Chữ lớn hơn" ], exact: true, direction: down, maxSwipes: 5 } }
-    # One more: at the bottom edge the row sits behind the tab bar strip.
-    - { tool: scroll, args: { direction: down } }
-    - { tool: tap_text, args: { text: [ "Larger text", "Chữ lớn hơn" ], exact: true } }
-  status: verified
-
-- to: matching/intro
-  intent: "Open sound matching from the ringing tone card"
-  steps:
-    # tap_text cannot press it ("no parent-owned touch point": the clickable node is the outlined
-    # button around the text), so press the middle of the matched element's box instead.
-    - { tool: tap_within, args: { text: [ "Measure again", "Đo lại", "Measure", "Đo ngay" ], exact: true, fx: 0.5, fy: 0.5 } }
-  status: verified
-
-- to: main/safety
-  intent: "Open Listening safely"
-  steps:
-    - { tool: scroll_to_text, args: { text: [ "Listening safely", "An toàn khi nghe" ], direction: down, maxSwipes: 4 } }
-    # Found at the bottom edge it sits behind the tab bar's wave strip, and the tap opens Journal: one more swipe.
-    - { tool: scroll, args: { direction: down } }
-    - { tool: tap_text, args: { text: [ "Listening safely", "An toàn khi nghe" ], exact: true } }
-  status: draft
-
-- to: paywall/main
-  intent: "Open Premium from the Free plan card"
-  steps:
-    - { tool: tap_text, args: { text: [ "See what Premium adds", "Xem Premium có gì thêm" ], exact: true } }
   status: draft

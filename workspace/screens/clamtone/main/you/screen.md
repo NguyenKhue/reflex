@@ -2,13 +2,11 @@
 id: main/you
 identify:
   anyText:
-    - Listening safely
-    - An toàn khi nghe
-  noneText:
-    # Listening safely uses the row's words as its own title.
-    - "@string/safety_today"
-    - "@string/safety_why"
+    - "@string/settings_help_note"
+    - "@string/settings_safety_note"
+    - "@string/settings_headphone_check"
+    - "@string/settings_reduce_motion"
 inputs: []
 ---
-Profile and settings list. Read-only in plans.
-Identified by one distinctive text in English or Vietnamese (the app follows the device language).
+You tab (ST-01): sound profile, then SETTINGS (Premium, Safe listening, Notifications, Widgets and shortcuts, Language, Help) and SOUND defaults.
+Identified by the rows' second lines, or by the SOUND rows once the page is scrolled to its end: "SETTINGS" alone also matches "…your phone's settings" on Notifications (texts match as substrings).

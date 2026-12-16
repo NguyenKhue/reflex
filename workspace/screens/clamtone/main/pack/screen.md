@@ -2,10 +2,8 @@
 id: main/pack
 identify:
   anyText:
-    - Canopy rain
-    - Distant thunder
+    - "@string/pack_note_preview"
+    - "@string/pack_cta_play"
 inputs: []
 ---
-Rainforest pack detail (e769e03): five sound rows, each with a play button that previews it for six seconds, and the
-pack action (Play it / Watch 30s to unlock a week / See Premium). The sound names have no Vietnamese copy yet, so the
-English names identify it on both languages. Never tap "Watch 30s": it plays a rewarded ad.
+HM-06: one pack, every sound with a 30-second Preview. A free pack plays whole; a premium one offers Premium or an ad for a day.

@@ -1,0 +1,5 @@
+- to: matching/profile
+  intent: "Finish the fine tune and open the profile"
+  steps:
+    - { tool: tap_text, args: { text: [ "Done", "Xong" ], exact: true } }
+  status: verified

@@ -1,5 +1,5 @@
-- to: matching/preview
-  intent: "Start the free one-minute preview of the cut sound"
+- to: main/you
+  intent: "Save and play (measuring started from You)"
   steps:
-    - { tool: tap_text, args: { text: [ "Hear it free for a minute", "Nghe thử miễn phí 1 phút", "Hear it again", "Nghe lại" ], exact: true } }
+    - { tool: tap_text, args: { text: [ "Save and play My sound", "Lưu và nghe Âm của tôi" ], exact: true } }
   status: verified

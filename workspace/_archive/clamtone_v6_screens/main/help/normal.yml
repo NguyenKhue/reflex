@@ -1,0 +1,5 @@
+- to: main/safety
+  intent: "Back to Listening safely"
+  steps:
+    - { tool: back, args: {} }
+  status: draft

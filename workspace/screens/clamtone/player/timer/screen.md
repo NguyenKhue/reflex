@@ -2,8 +2,7 @@
 id: player/timer
 identify:
   anyText:
-    - "@string/timer_fade_title"
+    - "@string/timer_title"
 inputs: []
 ---
-Sleep timer sheet over the player: minute choices, custom, fade toggle, Done.
-Identified by one distinctive text in English or Vietnamese (the app follows the device language).
+Turn-off timer sheet (HM-04): 15–90 min or Custom, fade out near the end. Closed without a change by system Back.

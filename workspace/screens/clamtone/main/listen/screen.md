@@ -1,11 +1,12 @@
 ---
 id: main/listen
 identify:
-  anyText:
-    - "@string/listen_library"
+  anyId:
+    - "listen_hero"
+  noneText:
+    - "@string/guide_skip"
 inputs: []
 ---
-Listen tab: now-playing card and the sound library. Bottom tabs: Listen, Sleep, Journal, You.
-Tab labels follow the device language (Nghe / Ngủ / Nhật ký / Bạn in Vietnamese); each tab case lists both.
-The tab bar animates continuously, so a settle wait never finishes here: wait for text instead.
-Identified by one distinctive text in English or Vietnamese (the app follows the device language).
+Listen tab (HM-01/01b): the now-playing card (test id listen_hero), a measuring card until a tone is saved, tonight or today, sound packs and a test native ad. Bottom tabs: Listen, Sleep, Journal, You.
+The section label switches between TONIGHT and TODAY with the clock, so the screen is told apart by the hero's test id. The guide's coachmark draws over it, hence the noneText.
+The tab bar animates; a settle wait may not finish here.

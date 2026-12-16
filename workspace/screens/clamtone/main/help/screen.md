@@ -2,8 +2,7 @@
 id: main/help
 identify:
   anyText:
-    - "@string/help_write"
+    - "@string/help_faq"
 inputs: []
 ---
-Help: four questions and answers, and "Write to us" which opens the mail app (a65cb5b). Plans never tap Write to us: it leaves a mail draft behind.
-Identified by one distinctive text in English or Vietnamese (the app follows the device language).
+Help (ST-02): replay the guide, common questions, Send feedback.
