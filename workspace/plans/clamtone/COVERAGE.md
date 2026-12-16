@@ -51,7 +51,7 @@ the alarm (`--skip checkin,reminder`).
 | HM-01c offline state | not reachable on a device today: it shows when the saved-mix store fails to load, and that store is the local database (`ListenViewModel.observeMixes`), so turning the network off does not show it | `ListenViewModelTest.retry_after_a_failed_load_shows_the_library_once_it_arrives` (47 tests) — passed |
 | N3–N6 reminders at their time | N3 skips a day with a journal entry and the one-a-day cap defers it behind other reminders; N4 is due 30 days after a measurement, N5 on Sunday 19:00 (N2 is on a device: `reminder_unwind`) | `core:notifications` tests (58: policy, coordinator, Android scheduler, receivers) — passed |
 | Buying, restoring, Continue on Premium | a plan never buys | every entry point's title and Close |
-| Widget Pause on the M21 | the M21's home screen has no ClamTone widgets and the plans do not add any | `widgets_home` on the emulator |
+| `widgets_home` on a Samsung launcher | the plan finds each widget by the name the Pixel launcher puts in the tree; One UI exposes it differently ("Phát nhanh. Chạm hai lần và kéo để di chuyển.") and the plan's page swipe found nothing | by hand on the M21 (2026-12-16, `khue_develop` dcd9d18): the four widgets pinned from You › Widgets, Quick play plays (`PLAY_LAST` starts the service, Now listening shows "CÒN 44 PHÚT · Tắt dần lúc …"), Now listening's Pause pauses both players with no wrong-thread error, both widgets go back to Play |
 | iOS | the plans and the `system_*` tools are Android-only | — |
 
 ## Found by these plans
@@ -65,6 +65,9 @@ the alarm (`--skip checkin,reminder`).
   ViewModel was never cleared in it. Fixed on `khue_develop`: the delete runs `NonCancellable`, and the onboarding
   ViewModel is keyed by the restart count; new test
   `delete_finishes_and_starts_over_even_when_the_screen_goes_away_midway`.
+- The AdMob native validator (debug builds) popped over the headphone question on the M21 and hid Cancel; `you_settings`
+  now closes it inside the leg, and its teardown turns the switches back off when the run did not pass (a failed run
+  had left the headphone check on, and the next run expected it off).
 - reflex missed a reminder that was already in the M21's shade: a `uiautomator dump` that never returned blocked the run
   (adb is synchronous). Fixed in reflex (a 20-s limit per dump); and One UI shows a notification's actions only once it
   is expanded (`system_expand_notification`).
