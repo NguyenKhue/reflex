@@ -1,7 +1,7 @@
 ---
 name: clamtone_pack_preview
 app: clamtone
-platforms: [android]
+platforms: [android, ios]
 goal: "Open Sound packs from Listen, open the free pack Rain and eaves, go back to the list and to Listen (read-only)"
 request: "v7: gói âm và chi tiết gói"
 status: draft

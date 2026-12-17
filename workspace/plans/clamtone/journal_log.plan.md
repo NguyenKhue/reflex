@@ -1,7 +1,7 @@
 ---
 name: clamtone_journal_log
 app: clamtone
-platforms: [android]
+platforms: [android, ios]
 goal: "Log today in the Journal (ringing 3, slept well), then open the 30-day report and come back"
 request: "v7: JR-02 ghi hôm nay, JR-03 báo cáo 30 ngày"
 status: draft

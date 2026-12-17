@@ -1,7 +1,7 @@
 ---
 name: clamtone_first_run_measure
 app: clamtone
-platforms: [android]
+platforms: [android, ios]
 goal: "From a fresh install take the quick two-step tone measurement in onboarding, start listening, skip the guide and land on Listen"
 request: "v7: onboarding có đo tông nhanh (SM-Q1, SM-Q2, ON-05)"
 status: draft

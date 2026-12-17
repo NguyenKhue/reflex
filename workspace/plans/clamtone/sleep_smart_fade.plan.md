@@ -1,7 +1,7 @@
 ---
 name: clamtone_sleep_smart_fade
 app: clamtone
-platforms: [android]
+platforms: [android, ios]
 goal: "Smart Fade-out (SL-01) is a Premium row on Sleep: on the free plan it opens Premium for that feature, and Close comes back to Sleep with nothing changed"
 request: "v7 SL-01 Smart Fade-out row, PaywallSource.SleepFade"
 status: draft

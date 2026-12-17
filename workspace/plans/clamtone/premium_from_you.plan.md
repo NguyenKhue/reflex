@@ -1,7 +1,7 @@
 ---
 name: clamtone_premium_from_you
 app: clamtone
-platforms: [android]
+platforms: [android, ios]
 goal: "Open Premium from You and close it without buying (read-only)"
 request: "v7: PW-01 từ tab Bạn"
 status: draft

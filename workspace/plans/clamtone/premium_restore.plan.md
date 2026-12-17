@@ -1,7 +1,7 @@
 ---
 name: clamtone_premium_restore
 app: clamtone
-platforms: [android]
+platforms: [android, ios]
 goal: "Premium from You: Restore purchases answers without buying (nothing to restore, or the store is not available and nothing was charged), and Back returns to You"
 request: "v7: PW-01 Khôi phục giao dịch"
 status: draft

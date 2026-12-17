@@ -1,7 +1,7 @@
 ---
 name: clamtone_you_defaults
 app: clamtone
-platforms: [android]
+platforms: [android, ios]
 goal: "You's SOUND defaults: Default volume and Default sleep timer pickers keep the value picked after leaving the page, the timer sheet starts on the default when no timer runs, Fade in switches and stays, and Larger text changes and goes back to Follow the system"
 request: "v7 ST-01 SOUND and DISPLAY defaults (UC-07)"
 status: draft

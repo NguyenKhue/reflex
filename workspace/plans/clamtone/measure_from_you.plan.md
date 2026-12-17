@@ -1,7 +1,7 @@
 ---
 name: clamtone_measure_from_you
 app: clamtone
-platforms: [android]
+platforms: [android, ios]
 goal: "From a fresh install skip onboarding, then measure the tone from You's sound profile row and save it"
 request: "v7: đo tông từ tab Bạn (SM-01…05)"
 status: draft

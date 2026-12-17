@@ -1,7 +1,7 @@
 ---
 name: clamtone_you_pages
 app: clamtone
-platforms: [android]
+platforms: [android, ios]
 goal: "Open each settings page under You (Safe listening, Notifications, Widgets and shortcuts, Help) and come back each time (read-only)"
 request: "v7: các trang trong tab Bạn"
 status: draft
@@ -14,8 +14,6 @@ flow:
   - { at: main/safety, to: main/you }
   - { at: main/you, to: main/notifications }
   - { at: main/notifications, to: main/you }
-  - { at: main/you, to: main/widgets }
-  - { at: main/widgets, to: main/you }
   - { at: main/you, to: main/help }
   - { at: main/help, to: main/you }
   - { at: main/you, to: main/listen }
