@@ -25,6 +25,7 @@ the alarm (`--skip checkin,reminder`).
 | Packs | Filters (All / Nature / Focus) | `premium_gates` | Nature hides the noise pack, Focus shows only it |
 | Packs | Unlock a Premium pack for a day with an ad (SP-02, AD-01…03) | `pack_ad_unlock` | offer sheet → Google's test rewarded video → "… is yours for a day" → Listen now plays the five layers → the pack shows "Play the whole pack"; when already unlocked, the leg checks that state |
 | Premium | Entry points on the free plan (PW-01) | `premium_gates`, `premium_from_you`, `mixer_save`, `mix_limit_delete` | pack, PDF export, Measure again, Add another profile, Mixer layer, mix limit, You: each with its own title, Close returns |
+| Premium | Restore purchases (PW-01 → PW-02b) | `premium_restore` | Restore answers: a debug build without a store key shows "The purchase did not finish … You have not been charged" (with a store: "No earlier purchase was found"); Back returns to You. Nothing is bought |
 | Measure | Full measure from You (SM-01…05) | `measure_from_you` | tone saved, profile updated |
 | Profile | Sound profile page | `premium_gates` | "Listen to this profile" plays and stops |
 | Sleep | Sleep tab, a night, hold to unlock (SL-01/02) | `sleep_session` | starts, 2-s hold unlocks, stops |
@@ -50,7 +51,7 @@ the alarm (`--skip checkin,reminder`).
 | SL-03 morning screen | shows only between 04:00 and 14:59 on the morning after a night started 18:00–03:59; a run would have to change the device clock (a system setting) | `SleepViewModelsTest` (23 tests, 9 on the morning: the window, naps, after-midnight starts, seen/running/taken-back nights, summary, save, skip) — passed on `feature/v7-ui-refine` |
 | HM-01c offline state | not reachable on a device today: it shows when the saved-mix store fails to load, and that store is the local database (`ListenViewModel.observeMixes`), so turning the network off does not show it | `ListenViewModelTest.retry_after_a_failed_load_shows_the_library_once_it_arrives` (47 tests) — passed |
 | N3–N6 reminders at their time | N3 skips a day with a journal entry and the one-a-day cap defers it behind other reminders; N4 is due 30 days after a measurement, N5 on Sunday 19:00 (N2 is on a device: `reminder_unwind`) | `core:notifications` tests (58: policy, coordinator, Android scheduler, receivers) — passed |
-| Buying, restoring, Continue on Premium | a plan never buys | every entry point's title and Close |
+| Buying, Continue on Premium, a restore that finds a purchase | a plan never buys; restoring is covered only up to "nothing to restore" / store not available | every entry point's title and Close |
 | `widgets_home` on a Samsung launcher | the plan finds each widget by the name the Pixel launcher puts in the tree; One UI exposes it differently ("Phát nhanh. Chạm hai lần và kéo để di chuyển.") and the plan's page swipe found nothing | by hand on the M21 (2026-12-16, `khue_develop` dcd9d18): the four widgets pinned from You › Widgets, Quick play plays (`PLAY_LAST` starts the service, Now listening shows "CÒN 44 PHÚT · Tắt dần lúc …"), Now listening's Pause pauses both players with no wrong-thread error, both widgets go back to Play |
 | iOS | the plans and the `system_*` tools are Android-only | — |
 
