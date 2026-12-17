@@ -73,6 +73,19 @@ const OFF_SCREEN = /off-screen/i;
 const COVERED = /covered by another visible element/i;
 const COVERED_RETRIES = 5;
 const COVERED_WAIT_MS = 400;
+// iOS: agent-device does not wait for an element inside a sheet that is still sliding in, and the tap lands where the
+// element no longer is (ClamTone's timer sheet, 2026-12-17). A tap waits until two reads in a row put it in one place.
+const REST_READS = 8;
+/**
+ * True when the node reaches into the lowest 14 % of the screen, where bottom bars live. The screen is the tallest box
+ * that starts at the top (the app window): iOS keeps rows that are still off screen in the tree, below its end.
+ */
+function underBottomBar(node, snapshot) {
+  if (!node || !node.rect) return false;
+  const height = Math.max(0, ...((snapshot && snapshot.nodes) || []).map((each) => (each.rect && each.rect.y <= 0 ? each.rect.y + each.rect.height : 0)));
+  return height > 0 && node.rect.y + node.rect.height > height * 0.86;
+}
+const sameRect = (a, b) => !!a && !!b && ['x', 'y', 'width', 'height'].every((key) => Math.abs((a[key] || 0) - (b[key] || 0)) < 1);
 const SIDEWAYS_SWIPES = 2;
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -312,12 +325,22 @@ function createDeviceSession({ backend, jev = null, reportDir, appDefaults = {},
   async function pressFresh({ text, exact, timeout, index, settle, raw = false, within }) {
     let swipes = 0;
     let covered = 0;
+    const waitsToRest = backend.meta && backend.meta().platform === 'ios';
+    // A negative index counts from the end: -1 is the last match, the lowest on screen.
+    const pick = (nodes) => { const i = Number(index) || 0; return i < 0 ? nodes[nodes.length + i] : nodes[i]; };
     for (let tries = 0; ; tries += 1) {
-      const { nodes, snapshot } = await waitFor({ text, exact, timeout, raw, within });
-      // A negative index counts from the end: -1 is the last match, the lowest on screen.
-      const i = Number(index) || 0;
-      const node = i < 0 ? nodes[nodes.length + i] : nodes[i];
+      let { nodes, snapshot } = await waitFor({ text, exact, timeout, raw, within });
+      let node = pick(nodes);
       if (!node) return { node: null, error: null };
+      for (let reads = 0; waitsToRest && node.rect && reads < REST_READS; reads += 1) {
+        const again = await waitFor({ text, exact, timeout: 0, raw, within });
+        const next = pick(again.nodes);
+        if (!next) break;
+        const rested = sameRect(node.rect, next.rect);
+        ({ nodes, snapshot } = again);
+        node = next;
+        if (rested) break;
+      }
       try {
         await backend.press(node, { settle });
         return { node, error: null };
@@ -645,11 +668,20 @@ function createDeviceSession({ backend, jev = null, reportDir, appDefaults = {},
       const max = Math.max(0, Number(maxSwipes) || 0);
       // Alternatives, as in waitFor: a bilingual plan names each language's copy.
       const texts = Array.isArray(text) ? text : [text];
+      // iOS: a row that has only just come into view can sit under the tab bar, where a tap lands on the bar
+      // (ClamTone's You page, 2026-12-17). Scrolling down, such a row gets one more swipe up into the open.
+      const nudges = backend.meta && backend.meta().platform === 'ios' && direction === 'down';
+      let nudged = false;
       for (let swipe = 0; swipe <= max; swipe += 1) {
         const snapshot = await backend.snapshot();
         for (const each of texts) {
           const nodes = findNodes(snapshot, { text: each });
-          if (nodes.length) return { ok: true, found: true, label: nodes[0].text };
+          if (!nodes.length) continue;
+          if (nudges && !nudged && swipe < max && underBottomBar(nodes[0], snapshot)) {
+            nudged = true;
+            break;
+          }
+          return { ok: true, found: true, label: nodes[0].text };
         }
         if (swipe === max) break;
         await backend.scroll(direction);

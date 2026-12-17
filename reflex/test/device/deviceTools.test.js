@@ -447,6 +447,41 @@ test('wait_text, wait_any_text and assert_text poll for presence', async () => {
   assert.deepEqual(await session.assert_text({ text: 'khong co', timeout: 5 }), { ok: true, found: false });
 });
 
+test('iOS: scroll_to_text scrolls once more when the text it found sits under the bottom bar', async () => {
+  const screen = (y) => ({ nodes: [
+    { label: 'ClamTone', role: 'other', rect: { x: 0, y: 0, width: 402, height: 874 } },
+    { label: 'Check headphones when starting', role: 'switch', rect: { x: 24, y, width: 354, height: 56 } },
+    // iOS keeps rows that are still off screen in the tree: they are not where the screen ends.
+    { label: 'Privacy Policy', role: 'button', rect: { x: 24, y: 1400, width: 354, height: 56 } },
+  ] });
+  for (const platform of ['ios', 'android']) {
+    const backend = createMockBackend({ snapshots: [screen(778), screen(420)], platform });
+    const scroll = backend.scroll;
+    backend.scroll = async (...args) => { backend.advance(); return scroll(...args); };
+    const session = createDeviceSession({ backend, pollMs: 1, reportDir: os.tmpdir() });
+    const result = await session.scroll_to_text({ text: 'Check headphones when starting' });
+    assert.equal(result.found, true, platform);
+    assert.equal(backend.actions.filter((action) => action.kind === 'scroll').length, platform === 'ios' ? 1 : 0, platform);
+  }
+});
+
+test('iOS: a tap waits for its target to rest (a sheet still sliding up), Android taps at once', async () => {
+  const at = (y) => ({ nodes: [{ label: '30 min', role: 'button', hittable: true, rect: { x: 145, y, width: 112, height: 48 } }] });
+  const frames = [at(900), at(620), at(547), at(547)];
+  for (const platform of ['ios', 'android']) {
+    const backend = createMockBackend({ snapshots: frames, platform });
+    let reads = 0;
+    const real = backend.snapshot;
+    backend.snapshot = async (...args) => { const snap = await real(...args); reads += 1; backend.advance(); return snap; };
+    const session = createDeviceSession({ backend, pollMs: 1, reportDir: os.tmpdir() });
+    const result = await session.tap_text({ text: '30 min', exact: true });
+    assert.equal(result.ok, true, platform);
+    const press = backend.actions.find((action) => action.kind === 'press');
+    assert.equal(press.target.rect.y, platform === 'ios' ? 547 : 900, platform);
+    assert.equal(reads, platform === 'ios' ? 4 : 1, platform);
+  }
+});
+
 test('a wait reads the screen again when one snapshot fails mid-transition, and fails only when time is up', async () => {
   // A full-screen ad closing: agent-device's capture can come back "remained incomplete" for a frame.
   const screen = { nodes: [{ label: 'Rainforest is yours for a day', rect: { x: 0, y: 0, width: 100, height: 40 } }] };

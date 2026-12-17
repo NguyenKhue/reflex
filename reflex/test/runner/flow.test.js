@@ -908,3 +908,16 @@ test('a case whose steps all ran but whose screen did not change runs once more 
   assert.equal(result.status, 'pass');
   assert.equal(swallowed, 1);
 });
+
+test('iOS: an arrival waits until two reads in a row lay the screen out the same (a page still sliding in)', async () => {
+  const { settleArrival } = require('../../src/runner/flow');
+  const page = (x) => ({ nodes: [{ text: 'Measure again', rect: { x, y: 421, width: 108, height: 19 } }] });
+  for (const platform of ['ios', 'android']) {
+    const reads = [page(250), page(60), page(24), page(24)];
+    let taken = 0;
+    const ctx = { backend: { meta: () => ({ platform }), snapshot: async () => reads[Math.min(taken++, reads.length - 1)] } };
+    const settled = await settleArrival(ctx, page(400), { pauseMs: 1 });
+    assert.equal(settled.nodes[0].rect.x, platform === 'ios' ? 24 : 400, platform);
+    assert.equal(taken, platform === 'ios' ? 4 : 0, platform);
+  }
+});
