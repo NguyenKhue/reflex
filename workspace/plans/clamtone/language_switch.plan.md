@@ -2,7 +2,7 @@
 name: clamtone_language_switch
 app: clamtone
 platforms: [android]
-goal: "Switch CalmTone to Vietnamese under You › Language, check the tab bar is in Vietnamese, then go back to Follow the system"
+goal: "Switch ClamTone to Vietnamese under You › Language, check the tab bar is in Vietnamese, then go back to Follow the system"
 request: "v7: đổi ngôn ngữ trong app rồi trả về theo hệ thống"
 status: draft
 inputs: []
@@ -16,7 +16,7 @@ flow:
     intent: "Pick Tiếng Việt, see the page in Vietnamese, then pick Follow the system again"
     steps:
       - { tool: tap_text, args: { text: "Tiếng Việt", exact: true } }
-      - { tool: wait_text, args: { text: "Chỉ đổi ngôn ngữ của CalmTone", timeout: 10000 } }
+      - { tool: wait_text, args: { text: "@string/language_body", timeout: 10000 } }
       - { tool: tap_text, args: { text: "@string/language_system", exact: true } }
       - { tool: wait_text, args: { text: "@string/language_body", timeout: 10000 } }
   - { at: main/language, to: main/you }

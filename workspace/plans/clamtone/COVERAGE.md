@@ -2,7 +2,7 @@
 
 Which plan checks which feature of ClamTone v7 (frame ids from `docs/v7/V7-HANDOFF.md` in the app repo), and what is
 deliberately left out. Run the whole set with `reflex run plans/clamtone/ --serial <device>`; on a phone without the
-CalmTone widgets on its home screen add `--skip widgets_home`. `checkin_20min` waits 20 minutes: run it on its own
+ClamTone widgets on its home screen add `--skip widgets_home`. `checkin_20min` waits 20 minutes: run it on its own
 (`--match checkin`) and leave it out of the everyday run with `--skip checkin`; `reminder_unwind` waits 3–17 minutes for
 the alarm (`--skip checkin,reminder`).
 
@@ -114,3 +114,13 @@ the alarm (`--skip checkin,reminder`).
 - Widget Pause did nothing (W1, W2): Glance runs `PauseAction` on a background thread and ExoPlayer throws "Player is
   accessed on the wrong thread". Fixed in the app (`WidgetActions.kt`, `withContext(Dispatchers.Main)`), caught by
   `widgets_home`.
+- After the app was renamed CalmTone → ClamTone (`develop` e14b1fb), the playback media card in Quick Settings shows
+  the app icon described "ClamTone", the tile's own label: `widgets_home` tapped the icon instead of the tile and
+  playback never stopped. Fixed in reflex: `system_tap_text` and `system_scroll_to_text` take `checked`, and the plan
+  picks the tile by its on/off state.
+
+## Last full run
+
+`develop` e14b1fb (renamed to ClamTone), emulator-5554, 2026-12-16/17: 26 of 29 passed in the suite. `mix_limit_delete`
+and `pack_ad_unlock` failed in the suite and passed when run alone (flaky in the suite, not fixed);
+`widgets_home` passed twice after the fix above. The M21 was not run on this build.

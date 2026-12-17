@@ -40,21 +40,21 @@ flow:
       - { tool: launch_app, args: { relaunch: true } }
   - at: main/listen
     to: main/listen
-    intent: "Quick Settings: the CalmTone tile plays and stops, and the playback notification says what plays"
+    intent: "Quick Settings: the ClamTone tile plays and stops, and the playback notification says what plays"
     steps:
       - { tool: system_key, args: { key: quick_settings } }
       # Android 12 cannot offer the tile (no add-tile dialog): a phone where nobody dragged it into the tray (the M21)
       # has none, and the tile steps are skipped; the emulator (Android 13+) adds it from You › Widgets and runs them.
-      - { tool: system_scroll_to_text, args: { text: "@string/tile_label", direction: left, fy: 0.3, maxSwipes: 3, required: false }, saveAs: tile }
-      - { tool: system_scroll_to_text, args: { text: "@string/tile_label", direction: left, fy: 0.3, maxSwipes: 3 }, when: { value: "{tile}", match: "." } }
+      - { tool: system_scroll_to_text, args: { text: "@string/tile_label", direction: left, fy: 0.3, maxSwipes: 3, required: false, checked: false }, saveAs: tile }
+      - { tool: system_scroll_to_text, args: { text: "@string/tile_label", direction: left, fy: 0.3, maxSwipes: 3, checked: false }, when: { value: "{tile}", match: "." } }
       - { tool: system_wait_text, args: { text: "@string/tile_label", exact: true, checked: false, timeout: 8000 }, when: { value: "{tile}", match: "." } }
-      - { tool: system_tap_text, args: { text: "@string/tile_label", exact: true }, when: { value: "{tile}", match: "." } }
+      - { tool: system_tap_text, args: { text: "@string/tile_label", exact: true, checked: false }, when: { value: "{tile}", match: "." } }
       - { tool: system_wait_text, args: { text: "@string/tile_label", exact: true, checked: true, timeout: 10000 }, when: { value: "{tile}", match: "." } }
       - { tool: system_key, args: { key: notifications }, when: { value: "{tile}", match: "." } }
       - { tool: system_wait_text, args: { text: [ "fades out at", "tắt dần lúc" ], timeout: 10000 }, when: { value: "{tile}", match: "." } }
       - { tool: system_key, args: { key: quick_settings }, when: { value: "{tile}", match: "." } }
-      - { tool: system_scroll_to_text, args: { text: "@string/tile_label", direction: left, fy: 0.3, maxSwipes: 3 }, when: { value: "{tile}", match: "." } }
-      - { tool: system_tap_text, args: { text: "@string/tile_label", exact: true }, when: { value: "{tile}", match: "." } }
+      - { tool: system_scroll_to_text, args: { text: "@string/tile_label", direction: left, fy: 0.3, maxSwipes: 3, checked: true }, when: { value: "{tile}", match: "." } }
+      - { tool: system_tap_text, args: { text: "@string/tile_label", exact: true, checked: true }, when: { value: "{tile}", match: "." } }
       - { tool: system_wait_text, args: { text: "@string/tile_label", exact: true, checked: false, timeout: 10000 }, when: { value: "{tile}", match: "." } }
       - { tool: system_key, args: { key: collapse } }
       - { tool: launch_app, args: { relaunch: true } }
@@ -81,13 +81,13 @@ verify:
 
 # ClamTone v7 — widgets, the tile and the notification (W1–W4, T1, N1)
 
-Needs the four CalmTone widgets on a home-screen page and the CalmTone tile in Quick Settings (pin them once from
+Needs the four ClamTone widgets on a home-screen page and the ClamTone tile in Quick Settings (pin them once from
 You › Widgets and shortcuts, or `clamtone_widgets_add` without backing out). Everything outside the app goes through
 the `system_*` tools: adb input plus `uiautomator`, because agent-device reads the launcher but not the shade.
 
 - Quick play's Play starts the last sound while the launcher stays in front; Now listening then shows LISTENING and
   "NN MIN LEFT", and +15 changes that number (the two captures must differ). Bedtime shows FADES OUT while it plays.
-- The tile is a checkable box around its "CalmTone" label: off → tap → on, and the notification shade shows the
+- The tile is a checkable box around its "ClamTone" label: off → tap → on, and the notification shade shows the
   playback notification ("Tuned around … · fades out at …"); tap again → off.
 - Journal's Today opens How is today (JR-02) straight away.
 
