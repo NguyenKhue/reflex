@@ -12,7 +12,7 @@ const YAML = require('yaml');
 const { parseFrontMatter } = require('../plan/loader');
 const { validateIdentify, validateCase, validateException, validateRoutes } = require('./schema');
 const { statsFileOf, statsKeyOf, readStats } = require('./stats');
-const { loadStrings, expandStrings, hasRef } = require('./strings');
+const { loadStrings, expandStrings, expandIdentify, hasRef } = require('./strings');
 
 /** A verified case wins over a learned guess, a learned one over a draft; then the longer streak. */
 const STATUS_RANK = { verified: 0, learned: 1, draft: 2 };
@@ -89,7 +89,7 @@ function loadScreen(screenDir, group, name, toolSpecs, strings = null) {
   const { meta, body } = parseFrontMatter(fs.readFileSync(mdFile, 'utf8'), mdFile);
   const id = `${group}/${name}`;
   if (meta.id !== id) throw new Error(`${mdFile}: "id" must be "${id}" (got "${meta.id === undefined ? '' : meta.id}")`);
-  const identify = validateIdentify(hasRef(meta.identify) ? expandStrings(meta.identify, strings, `${mdFile}: identify`) : meta.identify, `${mdFile}: identify`);
+  const identify = validateIdentify(hasRef(meta.identify) ? expandIdentify(meta.identify, strings, `${mdFile}: identify`) : meta.identify, `${mdFile}: identify`);
   if (meta.inputs !== undefined && !(Array.isArray(meta.inputs) && meta.inputs.every((item) => typeof item === 'string' && item.trim()))) {
     throw new Error(`${mdFile}: "inputs" must be a list of input names`);
   }

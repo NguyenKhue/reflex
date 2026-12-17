@@ -143,6 +143,33 @@ test('plans and identify blocks load with references expanded; learned files ref
   assert.throws(() => loadStore(root, 'example'), /normal\.yml: "@string\/…" references are for plans and identify blocks only/);
 });
 
+test('allText keeps each reference as one condition: any of its translations, not all of them at once', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'reflex-strings-'));
+  writeStore(root, {
+    apps: {
+      example: {
+        groups: {
+          main: {
+            screens: {
+              morning: { identify: { allText: ['@string/listen_library', '@string/shared_ok', 'Plain'] } },
+            },
+          },
+        },
+      },
+    },
+  });
+  writeStringsFile(root, 'example', readAppStrings(appCheckout()));
+  const store = loadStore(root, 'example');
+  const identify = store.screens.get('main/morning').identify;
+  assert.deepEqual(identify, { allText: [['LIBRARY', 'THƯ VIỆN'], ['OK', 'Được'], 'Plain'] });
+  const { screenIndex, matchWhen, specificity } = require('../../src/screens/match');
+  const shows = (texts) => matchWhen(screenIndex({ nodes: texts.map((text) => ({ text })) }), identify);
+  assert.equal(shows(['LIBRARY', 'OK', 'Plain']), true, 'English screen');
+  assert.equal(shows(['THƯ VIỆN', 'Được', 'Plain']), true, 'Vietnamese screen');
+  assert.equal(shows(['LIBRARY', 'Plain']), false, 'a missing condition still fails');
+  assert.equal(specificity(identify), 3);
+});
+
 test('a captured identify refers to the copy it recognises', () => {
   const strings = new Map(Object.entries({ listen_library: { default: 'LIBRARY', vi: 'THƯ VIỆN' }, listen_hz: { default: '%1$s Hz' }, a: { default: 'Same' }, b: { default: 'Same' } }));
   assert.deepEqual(
