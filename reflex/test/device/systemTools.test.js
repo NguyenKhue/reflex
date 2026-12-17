@@ -139,6 +139,27 @@ test('checked also reads the switch around a label (a Quick Settings tile is a c
   assert.equal((await session.system_wait_text({ text: 'CalmTone', exact: true, checked: true, timeout: 5 })).found, false);
 });
 
+test('checked picks the Quick Settings tile over the media card icon that carries the same label', async () => {
+  // While sound plays, the QS media card shows the app icon, content-described with the app name: the same
+  // text as the tile's label after the rename. Without checked, the first match (the icon) took the tap.
+  const screen = [
+    node({ 'content-desc': 'ClamTone', class: 'android.widget.ImageView', package: 'com.android.systemui', bounds: '[96,300][168,372]' }),
+    node({ 'resource-id': 'com.android.systemui:id/qs_tile', checkable: 'true', checked: 'true', package: 'com.android.systemui', bounds: '[48,936][660,1152]' }),
+    node({ 'content-desc': 'ClamTone', package: 'com.android.systemui', bounds: '[258,999][636,1048]' }),
+  ].join('\n');
+  const { session, taps, swipes } = sessionWith([screen]);
+  assert.equal((await session.system_tap_text({ text: 'ClamTone', exact: true, timeout: 5 })).ok, true);
+  assert.deepEqual(taps.pop(), { x: 132, y: 336 }, 'without checked: the media icon comes first');
+  assert.equal((await session.system_tap_text({ text: 'ClamTone', exact: true, checked: true, timeout: 5 })).ok, true);
+  assert.deepEqual(taps.pop(), { x: 447, y: 1023.5 }, 'checked: the tile');
+  const off = await session.system_tap_text({ text: 'ClamTone', exact: true, checked: false, timeout: 5 });
+  assert.equal(off.ok, false);
+  assert.match(off.error, /checked: false/);
+  assert.equal((await session.system_scroll_to_text({ text: 'ClamTone', checked: true, maxSwipes: 1 })).found, true);
+  assert.deepEqual(swipes, [], 'found on this page');
+  assert.equal((await session.system_scroll_to_text({ text: 'ClamTone', checked: false, maxSwipes: 1, required: false })).value, '');
+});
+
 test('system_capture_text returns the first matching text, scoped by within', async () => {
   const screen = [
     node({ 'content-desc': 'Now listening', bounds: '[0,600][1000,1100]' }),
