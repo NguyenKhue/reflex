@@ -67,6 +67,12 @@ const DEFAULT_VALUE_PATTERN = '^-?[\\d.,]+(\\s*/\\s*[\\d.,]+)?\\s*(ms|%|MB|GB|KB
 const STALE_REF = /superseded|stale/i;
 const STALE_REF_RETRIES = 2;
 const OFF_SCREEN = /off-screen/i;
+// agent-device refuses a ref that something else covers. A cover that is on its way out (the keyboard closing after
+// Enter, a sheet sliding up) is gone a moment later: read the screen again and press the fresh ref. Never press
+// the box's centre instead, that would tap the cover.
+const COVERED = /covered by another visible element/i;
+const COVERED_RETRIES = 5;
+const COVERED_WAIT_MS = 400;
 const SIDEWAYS_SWIPES = 2;
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -171,7 +177,16 @@ function createDeviceSession({ backend, jev = null, reportDir, appDefaults = {},
     // `checked` keeps only a label whose switch (the node itself, or the smallest checkable box around it) is on / off.
     const wantChecked = checked === undefined || checked === null ? null : String(checked) === 'true';
     for (;;) {
-      const snapshot = raw ? await backend.snapshot({ raw: true }) : await backend.snapshot();
+      let snapshot;
+      try {
+        snapshot = raw ? await backend.snapshot({ raw: true }) : await backend.snapshot();
+      } catch (error) {
+        // A screen mid-transition (a full-screen ad closing) can fail one capture ("remained incomplete"):
+        // read it again while the wait has time left, and fail with that error only once it has none.
+        if (Date.now() >= deadline) throw error;
+        await sleep(poll);
+        continue;
+      }
       for (const each of texts) {
         const nodes = scopeTo(snapshot, findNodes(snapshot, { text: each, exact, editable }), within)
           .filter((node) => wantChecked === null || switchState(snapshot, node) === wantChecked);
@@ -296,6 +311,7 @@ function createDeviceSession({ backend, jev = null, reportDir, appDefaults = {},
 
   async function pressFresh({ text, exact, timeout, index, settle, raw = false, within }) {
     let swipes = 0;
+    let covered = 0;
     for (let tries = 0; ; tries += 1) {
       const { nodes, snapshot } = await waitFor({ text, exact, timeout, raw, within });
       // A negative index counts from the end: -1 is the last match, the lowest on screen.
@@ -308,6 +324,11 @@ function createDeviceSession({ backend, jev = null, reportDir, appDefaults = {},
       } catch (error) {
         const message = error.message || String(error);
         if (tries < STALE_REF_RETRIES && STALE_REF.test(message)) continue;
+        if (covered < COVERED_RETRIES && COVERED.test(message)) {
+          covered += 1;
+          await sleep(Math.min(COVERED_WAIT_MS, poll * 100));
+          continue;
+        }
         if (swipes < SIDEWAYS_SWIPES && OFF_SCREEN.test(message) && await revealSideways(node, snapshot)) {
           swipes += 1;
           continue;
@@ -526,7 +547,15 @@ function createDeviceSession({ backend, jev = null, reportDir, appDefaults = {},
       // `checked` turns it into a probe of a switch: only a label whose switch is in that state counts.
       const wantChecked = checked === undefined || checked === null ? null : String(checked) === 'true';
       for (;;) {
-        const snapshot = await backend.snapshot();
+        let snapshot;
+        try {
+          snapshot = await backend.snapshot();
+        } catch (error) {
+          // As waitFor: one capture failing mid-transition is read again while time is left.
+          if (Date.now() >= deadline) throw error;
+          await sleep(poll);
+          continue;
+        }
         for (const text of wanted) {
           const hits = findNodes(snapshot, { text, exact }).filter((node) => wantChecked === null || switchState(snapshot, node) === wantChecked);
           // `value` lets a `saveAs` keep which branch appeared, for a later step's `when`.
