@@ -124,19 +124,20 @@ ended this morning): run each right after its seed script, as the plan says.
 
 ## iOS
 
-21 of the 30 plans also run on the iOS Simulator (`platforms: [android, ios]`), from the same screens and strings:
+22 of the 30 plans also run on the iOS Simulator (`platforms: [android, ios]`), from the same screens and strings:
 `reflex run plans/clamtone/ --platform ios --udid <simulator> --skip checkin,you_data,pack_ad_unlock,reminder_unwind,widgets_`.
 The workspace's `apps.clamtone.ios.bundleId` is `dev.lowtide.clamtone` (the workspace file is skip-worktree here: add
 it on a new machine). Last run, `develop` e14b1fb, iPhone 17 / iOS 27.2, 2026-12-17: **19 of 19 run in the suite
-passed**, plus `first_run_prime` (320 s) in the run before; `checkin_20min` on its own (`--match checkin`, 1207 s). All 21 have passed on iOS.
+passed**, plus `first_run_prime` (320 s) in the run before; `checkin_20min` on its own (`--match checkin`, 1207 s). All 22 have passed on iOS (`mix_limit_delete`: twice in a row after the fixes below).
 
-Four plans stay Android-only for now:
+Three plans stay Android-only for now:
 
 | Plan | Why not on iOS |
 |---|---|
 | `safety_notifications`, `you_delete_everything` | they turn reminders on and off, and on iOS the switches stay disabled until notifications are allowed. After "Not now" on the prime, the app never asks again (only `NotificationPrimeViewModel` calls `request()`), and the banner's "Open settings" opens Settings, where iOS lists no Notifications item for an app that never asked. Reported to the app (below) |
-| `mix_limit_delete` | it types a mix name; agent-device cannot clear or type in this simulator ("no usable keyboard HID service", iOS 27.2) |
-| `premium_gates` | on iOS, after Premium from the PDF export is closed, the tap on Measure again on the profile page does nothing and the run falls back to Premium from You. The same steps without the earlier legs, and the same path in a script, open the right Premium: the cause is not found yet |
+| `premium_gates` | on iOS the Measure again leg lands on You instead of Premium when it runs after Premium from the PDF export was opened and closed. A pause after Close makes a short plan pass but not the whole plan; a script doing the same taps by hand never fails. Not found to be an app bug; the Android run covers the leg |
+
+`mix_limit_delete` runs on iOS since reflex types key by key when the simulator has no keyboard HID service, and `swipe_within … within: saved_mix` drags across the whole tagged row instead of the short title inside it.
 
 App findings on iOS (not fixed, the copy is a design decision):
 - `notify_denied_title` says "Notifications are off in **Android**" in all 9 languages, and `prime_note` says "Next,
