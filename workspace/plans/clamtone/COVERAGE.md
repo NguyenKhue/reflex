@@ -124,9 +124,10 @@ ended this morning): run each right after its seed script, as the plan says.
 
 ## Last full run
 
-`develop` e14b1fb (renamed to ClamTone), emulator-5554, 2026-12-17, after the fixes below: 27 of 28 passed without
-`checkin_20min` (it passed on its own in the run before, 1230 s). `first_run_measure` hit "ClamTone isn't responding"
-on its cold start and passed when run alone (25 s); see the starved-emulator note below.
+`develop` e14b1fb (renamed to ClamTone), emulator-5554, 2026-12-17 12:10: **29 of 29 passed** without `checkin_20min`
+(25 min; `checkin_20min` passed on its own in the run before, 1230 s). `sleep_morning` (in `plans/clamtone_seeded/`)
+passed 3 of 3 after its seed. The run before it, at 11:18, was 27 of 28: `first_run_measure` hit "ClamTone isn't
+responding" on a starved emulator (note below) and passed alone. The M21 was not run on this build.
 
 - `pack_ad_unlock` failed in the suite: one screen read failed while the rewarded ad closed ("accessibility capture
   remained incomplete") and the wait gave up at once. Fixed in reflex: `wait_text` / `wait_any_text` read again while
