@@ -1,7 +1,7 @@
 ---
 name: clamtone_timer_set
 app: clamtone
-platforms: [android]
+platforms: [android, ios]
 goal: "The turn-off timer counts down from what you pick and turns off: 30 minutes shows TIMER · 29:xx LEFT, Turn off the timer removes it"
 request: "v7 ST-02 timer sheet"
 status: draft

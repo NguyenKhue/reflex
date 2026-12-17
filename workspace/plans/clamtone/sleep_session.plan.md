@@ -1,7 +1,7 @@
 ---
 name: clamtone_sleep_session
 app: clamtone
-platforms: [android]
+platforms: [android, ios]
 goal: "Start a sleep session from the Sleep tab, unlock the sleeping screen by holding 2 seconds, and stop the session"
 request: "v7: SL-01 → SL-02 → mở khoá → dừng"
 status: draft

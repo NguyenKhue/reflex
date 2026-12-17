@@ -94,6 +94,27 @@ function contextOf(store, screenId) {
  * A snapshot that survives agent-device's transient failures: mid-transition the Android helper
  * can report "insufficient foreground app content" for a moment, which must not end the run.
  */
+/**
+ * iOS: the screen a leg lands on can still be sliding in when it is first recognised, and a tap then is lost
+ * (ClamTone's Sound profile page, 2026-12-17). Read again until two reads in a row lay the screen out the same,
+ * at most `reads` times. Android settles each action itself and returns at once.
+ */
+async function settleArrival(ctx, snapshot, { reads = 6, pauseMs = 250 } = {}) {
+  const meta = ctx.backend && typeof ctx.backend.meta === 'function' ? ctx.backend.meta() : null;
+  if (!meta || meta.platform !== 'ios') return snapshot;
+  const layout = (snap) => ((snap && snap.nodes) || [])
+    .map((node) => `${node.text || node.label || ''}@${node.rect ? ['x', 'y', 'width', 'height'].map((key) => Math.round(node.rect[key] || 0)).join(',') : ''}`)
+    .join('|');
+  let last = snapshot;
+  for (let read = 0; read < reads; read += 1) {
+    await sleep(pauseMs);
+    const next = await snapshotOf(ctx);
+    if (layout(next) === layout(last)) return next;
+    last = next;
+  }
+  return last;
+}
+
 async function snapshotOf(ctx) {
   let lastError;
   for (let attempt = 0; attempt < SNAPSHOT_ATTEMPTS; attempt += 1) {
@@ -278,7 +299,11 @@ async function runLeg(ctx, leg, legIndex, io) {
         if (rule.do.retry) return { id: null, exceptions, finish: null, retried: true };
         continue;
       }
-      if (id && id !== from) return { id, exceptions, finish: null, snapshot, takenAt: Date.now() };
+      if (id && id !== from) {
+        const settled = await settleArrival(ctx, snapshot);
+        const now = settled === snapshot ? id : (identifyScreen(settled, ctx.store, candidates).id || id);
+        return { id: now, exceptions, finish: null, snapshot: settled, takenAt: Date.now() };
+      }
       await sleep(Math.min(POLL_MS, Math.max(1, end - Date.now())));
     }
   };
@@ -626,4 +651,4 @@ async function runLegs(ctx, legs, { startIndex = 0 } = {}) {
   return { status: 'pass', entries, stoppedAt: null, reason: null, warnings };
 }
 
-module.exports = { runLegs, DEFAULTS };
+module.exports = { runLegs, DEFAULTS, settleArrival };

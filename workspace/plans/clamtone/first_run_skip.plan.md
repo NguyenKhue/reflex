@@ -1,7 +1,7 @@
 ---
 name: clamtone_first_run_skip
 app: clamtone
-platforms: [android]
+platforms: [android, ios]
 goal: "From a fresh install go through onboarding without measuring, skip the guide, and land on Listen"
 request: "v7: onboarding, bỏ qua đo tông và hướng dẫn"
 status: draft

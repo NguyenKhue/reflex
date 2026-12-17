@@ -1,7 +1,7 @@
 ---
 name: clamtone_guide_replay
 app: clamtone
-platforms: [android]
+platforms: [android, ios]
 goal: "Replay the four-step guide from You › Help, see its first coachmark over Listen, and leave it (read-only)"
 request: "v7: hướng dẫn GE-01…04 mở lại từ Trợ giúp"
 status: draft

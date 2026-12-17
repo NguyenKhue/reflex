@@ -1,7 +1,7 @@
 ---
 name: clamtone_language_switch
 app: clamtone
-platforms: [android]
+platforms: [android, ios]
 goal: "Switch ClamTone to Vietnamese under You › Language, check the tab bar is in Vietnamese, then go back to Follow the system"
 request: "v7: đổi ngôn ngữ trong app rồi trả về theo hệ thống"
 status: draft

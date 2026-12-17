@@ -1,7 +1,7 @@
 ---
 name: clamtone_mixer_save
 app: clamtone
-platforms: [android]
+platforms: [android, ios]
 goal: "In the Mixer, try the locked third layer (Premium opens and closes back to the Mixer), then open Save mix, flip Make this the default mix and cancel (nothing is saved)"
 request: "v7-ui-refine: Mixer lớp 3 khoá và sheet Lưu bản phối với switch mới"
 status: draft

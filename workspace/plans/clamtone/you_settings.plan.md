@@ -1,7 +1,7 @@
 ---
 name: clamtone_you_settings
 app: clamtone
-platforms: [android]
+platforms: [android, ios]
 goal: "The switches on You change and stay changed, and Check headphones when starting really asks before Play when no headphones are connected"
 request: "v7 YU-01 settings: headphone check, reduce motion, high contrast"
 status: draft

@@ -422,6 +422,37 @@ test('iOS: typeText types into the focus through the client; keyboard windows ar
   assert.deepEqual(snap.nodes.map((node) => node.ref), ['e1']);
 });
 
+test('iOS: a Switch value and a selected button are the checked state; Android views keep their own', () => {
+  const snap = normalizeSnapshot({ nodes: [
+    { index: 0, type: 'Switch', label: 'Weekly summary', value: '1', ref: 'e1' },
+    { index: 1, type: 'Switch', label: 'Time to unwind', value: '0', ref: 'e2' },
+    { index: 2, type: 'Button', label: '30 min', selected: true, ref: 'e3' },
+    { index: 3, type: 'Button', label: '45 min', ref: 'e4' },
+    { index: 4, type: 'StaticText', label: '30 min', ref: 'e5' },
+    { index: 5, type: 'android.widget.Button', label: 'Tab', selected: true, ref: 'e6' },
+    { index: 6, type: 'android.widget.Switch', label: 'Wifi', checked: false, ref: 'e7' },
+  ] }, null);
+  assert.deepEqual(snap.nodes.map((node) => node.checked), [true, false, true, null, null, null, false]);
+});
+
+test('iOS: a ref XCTest can hit but agent-device calls covered is pressed at its centre (Compose layers)', async () => {
+  const client = fakeClient();
+  client.interactions.press = async (args) => {
+    client.calls.press.push(args);
+    if (args.ref) throw new Error('Ref @e37 is covered by another visible element and cannot be tapped safely');
+  };
+  const ios = createDeviceBackend({ platform: 'ios', udid: 'SIM-1', appId: APP, clientFactory: () => client });
+  const row = { ref: 'e37', pinned: '@e37-s9', hittable: true, rect: { x: 24, y: 578, width: 95, height: 20 } };
+  await ios.press(row);
+  assert.deepEqual(client.calls.press.map((call) => call.ref || [call.x, call.y]), ['@e37-s9', [72, 588]]);
+
+  // XCTest says something else would take the tap: keep the refusal.
+  await assert.rejects(() => ios.press({ ...row, hittable: false }), /covered by another visible element/);
+  // Android's "covered" is a real cover (a closing keyboard): never tap through it.
+  const android = androidBackend(client);
+  await assert.rejects(() => android.press(row), /covered by another visible element/);
+});
+
 test('iOS: the runner text check is not a verdict, and its quoted values never travel on', async () => {
   const client = fakeClient();
   let observed = '2.000';

@@ -34,7 +34,7 @@ ended this morning): run each right after its seed script, as the plan says.
 | Sleep | Smart Fade-out (Premium row) | `sleep_smart_fade` | on the free plan it opens Premium "Smart Fade-out / that fades as you fall asleep"; Close returns |
 | Sleep | Morning summary (SL-03): opens by itself, the night's numbers, an answer → Save to journal → How is today; once per night | `sleep_morning` in `plans/clamtone_seeded/` | run after `seed_morning_night.sh` (puts one ended night in the debug app's database, no clock change; 04:00–14:59 only). Not in the everyday suite |
 | Journal | How is today, 30-day report (JR-02/03) | `journal_log` | an entry saved, the report opens |
-| You | Pages: Safe listening, Notifications, Widgets, Help | `you_pages` | each opens and returns |
+| You | Pages: Safe listening, Notifications, Help (Widgets: `widgets_add`, Android) | `you_pages` | each opens and returns |
 | You | Check headphones when starting, Reduce motion, High contrast | `you_settings` | switches change; with the check on, Play without headphones asks first and Cancel plays nothing |
 | You | Default volume, Default sleep timer, Fade in, Larger text (ST-01 SOUND, DISPLAY) | `you_defaults` | each picker's value stays after leaving; the timer sheet starts on the default sleep timer; Fade in toggles; text size 115 % then Follow the system |
 | You | Safe listening (YU-02), Notifications (NT-02) | `safety_notifications` | volume warning and weekly summary stay changed after leaving; Quiet hours sheet |
@@ -55,7 +55,7 @@ ended this morning): run each right after its seed script, as the plan says.
 | N3–N6 reminders at their time | N3 skips a day with a journal entry and the one-a-day cap defers it behind other reminders; N4 is due 30 days after a measurement, N5 on Sunday 19:00 (N2 is on a device: `reminder_unwind`) | `core:notifications` tests (58: policy, coordinator, Android scheduler, receivers) — passed |
 | Buying, Continue on Premium, a restore that finds a purchase | a plan never buys; restoring is covered only up to "nothing to restore" / store not available | every entry point's title and Close |
 | `widgets_home` on a Samsung launcher | the plan finds each widget by the name the Pixel launcher puts in the tree; One UI exposes it differently ("Phát nhanh. Chạm hai lần và kéo để di chuyển.") and the plan's page swipe found nothing | by hand on the M21 (2026-12-16, `khue_develop` dcd9d18): the four widgets pinned from You › Widgets, Quick play plays (`PLAY_LAST` starts the service, Now listening shows "CÒN 44 PHÚT · Tắt dần lúc …"), Now listening's Pause pauses both players with no wrong-thread error, both widgets go back to Play |
-| iOS | the plans and the `system_*` tools are Android-only | — |
+| iOS: widgets, Quick Settings tile, reminder alarm, Export my data, the rewarded ad | the `system_*` tools are Android-only, and widgets / the tile are Android features | `widgets_*`, `reminder_unwind`, `you_data`, `pack_ad_unlock` stay `platforms: [android]` |
 
 ## Found by these plans
 
@@ -121,6 +121,27 @@ ended this morning): run each right after its seed script, as the plan says.
   the app icon described "ClamTone", the tile's own label: `widgets_home` tapped the icon instead of the tile and
   playback never stopped. Fixed in reflex: `system_tap_text` and `system_scroll_to_text` take `checked`, and the plan
   picks the tile by its on/off state.
+
+## iOS
+
+21 of the 30 plans also run on the iOS Simulator (`platforms: [android, ios]`), from the same screens and strings:
+`reflex run plans/clamtone/ --platform ios --udid <simulator> --skip checkin,you_data,pack_ad_unlock,reminder_unwind,widgets_`.
+The workspace's `apps.clamtone.ios.bundleId` is `dev.lowtide.clamtone` (the workspace file is skip-worktree here: add
+it on a new machine). Last run, `develop` e14b1fb, iPhone 17 / iOS 27.2, 2026-12-17: **19 of 19 run in the suite
+passed**, plus `first_run_prime` (320 s) in the run before; `checkin_20min` on its own (`--match checkin`, 1207 s). All 21 have passed on iOS.
+
+Four plans stay Android-only for now:
+
+| Plan | Why not on iOS |
+|---|---|
+| `safety_notifications`, `you_delete_everything` | they turn reminders on and off, and on iOS the switches stay disabled until notifications are allowed. After "Not now" on the prime, the app never asks again (only `NotificationPrimeViewModel` calls `request()`), and the banner's "Open settings" opens Settings, where iOS lists no Notifications item for an app that never asked. Reported to the app (below) |
+| `mix_limit_delete` | it types a mix name; agent-device cannot clear or type in this simulator ("no usable keyboard HID service", iOS 27.2) |
+| `premium_gates` | on iOS, after Premium from the PDF export is closed, the tap on Measure again on the profile page does nothing and the run falls back to Premium from You. The same steps without the earlier legs, and the same path in a script, open the right Premium: the cause is not found yet |
+
+App findings on iOS (not fixed, the copy is a design decision):
+- `notify_denied_title` says "Notifications are off in **Android**" in all 9 languages, and `prime_note` says "Next,
+  **Android** will ask…": both show on iOS.
+- The notification permission can never be asked again after "Not now" (above).
 
 ## Last full run
 

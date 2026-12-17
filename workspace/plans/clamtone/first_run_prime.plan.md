@@ -1,7 +1,7 @@
 ---
 name: clamtone_first_run_prime
 app: clamtone
-platforms: [android]
+platforms: [android, ios]
 goal: "After the first finished listening session (a 5-minute timer that runs out), ClamTone asks once which reminders to turn on (NT-01), and Later closes it without asking Android for anything"
 request: "v7 NT-01 notification prime after the first session; ST-02 custom timer"
 status: draft

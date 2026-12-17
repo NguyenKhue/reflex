@@ -1,7 +1,7 @@
 ---
 name: clamtone_mini_player
 app: clamtone
-platforms: [android]
+platforms: [android, ios]
 goal: "Start a sound from Listen, leave the player, see the mini player on the Journal tab, open the player from it and pause"
 request: "v7-ui-refine: mini player ST-01b"
 status: draft

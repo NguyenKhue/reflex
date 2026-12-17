@@ -1,7 +1,7 @@
 ---
 name: clamtone_checkin_20min
 app: clamtone
-platforms: [android]
+platforms: [android, ios]
 goal: "After 20 minutes of playing without a pause the player asks once 'How does it feel right now?' (HM-02b); one tap answers it, the card goes and the sound keeps playing"
 request: "v7 HM-02b listening check-in (CHECK_IN_AFTER_MILLIS = 20 min)"
 status: draft

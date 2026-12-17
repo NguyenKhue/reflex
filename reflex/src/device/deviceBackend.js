@@ -212,8 +212,10 @@ function normalizeSnapshot(raw, appId) {
       focused: !!node.focused,
       password: !!node.password || node.type === 'SecureTextField',
       hintShowing: !!node.hintShowing,
-      // On / off of a switch-like node (Android's checkable views); null when the node is not one.
-      checked: typeof node.checked === 'boolean' ? node.checked : null
+      // On / off of a switch-like node; null when the node is not one. Android's checkable views say it outright; on iOS
+      // (XCUI types carry no dot) a Switch says it in its value, a selected chip or tab through `selected` (an
+      // unselected one says nothing, so it stays null).
+      checked: typeof node.checked === 'boolean' ? node.checked : iosChecked(node)
     });
   }
   // A custom input_ wrapper that holds a native field with the same test ID (the iOS password
@@ -234,12 +236,22 @@ function normalizeSnapshot(raw, appId) {
 
 /** agent-device's refusal of a target that never came to rest (reason targetStillMoving). */
 const STILL_MOVING = /no confirmed resting position|target_still_moving|still moving/i;
+const COVERED = /covered by another visible element/i;
 
 /** The centre of a node's box, or null when the target carries none. */
 function rectCenter(target) {
   const rect = target && typeof target === 'object' ? target.rect : null;
   if (!rect || !Number.isFinite(rect.x) || !Number.isFinite(rect.width) || !Number.isFinite(rect.y) || !Number.isFinite(rect.height)) return null;
   return { x: Math.round(rect.x + rect.width / 2), y: Math.round(rect.y + rect.height / 2) };
+}
+
+function iosChecked(node) {
+  if (!node || String(node.type || '').includes('.')) return null;
+  if (node.type === 'Switch' || node.type === 'Toggle') {
+    if (String(node.value) === '1') return true;
+    if (String(node.value) === '0') return false;
+  }
+  return node.selected === true ? true : null;
 }
 
 /** Accepts a normalised node (its pinned ref), `{ selector }` or `{ x, y }` like the raw client. */
@@ -396,7 +408,13 @@ function createDeviceBackend({
       // agent-device 0.21.48 waits for a ref to stop moving before it presses, and refuses one that never
       // does. Something that animates in place (ClamTone's now-playing card, 2026-12-10) never rests, yet
       // its box from the snapshot just read is where it is: press the centre of that box instead.
-      const center = STILL_MOVING.test(String((error && error.message) || error)) ? rectCenter(target) : null;
+      // On iOS a Compose Multiplatform screen lays transparent full-size container views over its content, and
+      // agent-device counts them as a cover for everything above the tab bar (ClamTone, 2026-12-17). XCTest's own
+      // hit test (`hittable`) says the tap lands on the element: press the centre of its box. Android keeps the
+      // refusal, where a cover is real (a keyboard still closing).
+      const message = String((error && error.message) || error);
+      const throughCover = platform === 'ios' && COVERED.test(message) && target && target.hittable === true;
+      const center = STILL_MOVING.test(message) || throughCover ? rectCenter(target) : null;
       if (!center) throw error;
       await pressWith(client_, { ...selection(), ...center }, settle);
     }

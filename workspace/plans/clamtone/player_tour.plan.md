@@ -1,7 +1,7 @@
 ---
 name: clamtone_player_tour
 app: clamtone
-platforms: [android]
+platforms: [android, ios]
 goal: "Open the player from Listen, open the Mixer and the turn-off timer without changing anything, and minimise the player (read-only)"
 request: "v7: trình phát, Mixer và hẹn giờ"
 status: draft

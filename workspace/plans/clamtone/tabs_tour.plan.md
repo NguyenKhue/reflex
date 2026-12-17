@@ -1,7 +1,7 @@
 ---
 name: clamtone_tabs_tour
 app: clamtone
-platforms: [android]
+platforms: [android, ios]
 goal: "Visit Sleep, Journal and You from Listen and come back to Listen (read-only)"
 request: "v7: đi qua bốn tab"
 status: draft
