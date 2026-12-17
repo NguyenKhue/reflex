@@ -205,6 +205,29 @@ test('tap_text re-resolves the ref when the device rejects a superseded snapshot
   assert.equal(backend.actions.filter((action) => action.kind === 'press').length, 1);
 });
 
+test('tap_text reads the screen again while its target is covered for a moment (a keyboard closing)', async () => {
+  const base = backendFor(fixtures.homeRaw());
+  let covered = 2;
+  const backend = {
+    ...base,
+    press: async (node) => {
+      if (covered > 0) {
+        covered -= 1;
+        throw new Error('tap_text reported failure: Ref @e166 is covered by another visible element');
+      }
+      return base.press(node);
+    }
+  };
+  const session = createDeviceSession({ backend, pollMs: 1, reportDir: os.tmpdir() });
+  assert.deepEqual(await session.tap_text({ text: 'Đăng nhập', timeout: 50 }), { ok: true, found: true, label: 'Đăng nhập' });
+  assert.equal(covered, 0);
+
+  backend.press = async () => { throw new Error('Ref @e166 is covered by another visible element'); };
+  const stuck = await session.tap_text({ text: 'Đăng nhập', timeout: 50 });
+  assert.equal(stuck.ok, false, 'a target that stays covered is not tapped through its cover');
+  assert.match(stuck.error, /covered by another visible element/);
+});
+
 test('tap_text keeps a press error that is not a stale ref', async () => {
   const base = backendFor(fixtures.homeRaw());
   const backend = {
@@ -422,6 +445,33 @@ test('wait_text, wait_any_text and assert_text poll for presence', async () => {
   assert.deepEqual(await session.wait_any_text({ texts: ['khong co'], timeout: 5 }), { ok: true, found: false, value: '' });
   assert.deepEqual(await session.assert_text({ text: '▶ Run all', timeout: 100 }), { ok: true, found: true });
   assert.deepEqual(await session.assert_text({ text: 'khong co', timeout: 5 }), { ok: true, found: false });
+});
+
+test('a wait reads the screen again when one snapshot fails mid-transition, and fails only when time is up', async () => {
+  // A full-screen ad closing: agent-device's capture can come back "remained incomplete" for a frame.
+  const screen = { nodes: [{ label: 'Rainforest is yours for a day', rect: { x: 0, y: 0, width: 100, height: 40 } }] };
+  const backend = createMockBackend({ snapshots: [screen] });
+  let calls = 0;
+  const real = backend.snapshot;
+  backend.snapshot = async (...args) => {
+    calls += 1;
+    if (calls === 1) throw new Error('Android snapshot helper failed: Android accessibility capture remained incomplete after 500 ms');
+    return real(...args);
+  };
+  const session = createDeviceSession({ backend, pollMs: 1, reportDir: os.tmpdir() });
+  assert.deepEqual(await session.wait_text({ text: 'is yours for a day', timeout: 200 }), { ok: true, found: true });
+  assert.equal(calls, 2);
+
+  backend.snapshot = async () => { throw new Error('capture remained incomplete'); };
+  await assert.rejects(session.wait_text({ text: 'is yours for a day', timeout: 5 }), /remained incomplete/, 'a screen that never reads still fails');
+
+  calls = 0;
+  backend.snapshot = async (...args) => {
+    calls += 1;
+    if (calls === 1) throw new Error('capture remained incomplete');
+    return real(...args);
+  };
+  assert.equal((await session.wait_any_text({ texts: ['is yours for a day'], timeout: 200 })).value, 'is yours for a day');
 });
 
 test('assert_absent is true only once the text is gone', async () => {
