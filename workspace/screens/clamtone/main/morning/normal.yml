@@ -1,0 +1,5 @@
+- to: main/listen
+  intent: "Skip the summary"
+  steps:
+    - { tool: tap_text, args: { text: [ "Skip", "Bỏ qua" ], exact: true } }
+  status: draft

@@ -197,6 +197,18 @@ function expandStrings(value, strings, where) {
 }
 
 /**
+ * `expandStrings` for an identify block. In `allText` every entry is one condition, so a reference stays one
+ * entry: the list of its translations, any of which counts. Spliced in, it would ask for every language at once.
+ */
+function expandIdentify(identify, strings, where) {
+  if (!identify || typeof identify !== 'object' || Array.isArray(identify)) return expandStrings(identify, strings, where);
+  return Object.fromEntries(Object.entries(identify).map(([key, list]) => [key,
+    key === 'allText' && Array.isArray(list)
+      ? list.map((item) => (typeof item === 'string' && REF.test(item) ? textsOf(item, strings, where) : item))
+      : expandStrings(list, strings, where)]));
+}
+
+/**
  * `identify` with each text that is exactly one string's text in some language replaced by its
  * reference, so a captured screen is recognised in every language from the start. A text no key
  * (or several keys) owns stays as it is.
@@ -215,6 +227,6 @@ function referIdentify(identify, strings) {
 }
 
 module.exports = {
-  referIdentify,
+  referIdentify, expandIdentify,
   REF, stringsFileOf, parseStringsXml, languageOf, readAppStrings, writeStringsFile, loadStrings, expandStrings, hasRef,
 };

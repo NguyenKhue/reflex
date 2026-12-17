@@ -97,7 +97,7 @@ function asSnapshot(sample) {
 function matchedText(sample, when) {
   const index = screenIndex(asSnapshot(sample));
   for (const key of ['allText', 'anyText']) {
-    for (const text of (when && when[key]) || []) {
+    for (const text of ((when && when[key]) || []).flat()) {
       const wanted = foldText(text);
       if (index.texts.some((shown) => shown.includes(wanted))) return text;
     }

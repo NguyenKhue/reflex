@@ -35,10 +35,15 @@ function validateIdentify(when, where) {
   if (!isMapping(when)) fail(where, 'expected a mapping with anyId/allText/anyText/noneText');
   for (const key of Object.keys(when)) {
     if (!KEYS.includes(key)) fail(where, `unknown key "${key}" (expected ${KEYS.join(' / ')})`);
-    if (!isTextList(when[key])) fail(where, `"${key}" must be a non-empty list of non-empty strings`);
+    // allText may hold alternatives: an "@string/" reference expands to the list of its translations, any of which counts.
+    const ok = key === 'allText'
+      ? Array.isArray(when[key]) && when[key].length > 0 && when[key].every((item) => isTextList([].concat(item)))
+      : isTextList(when[key]);
+    if (!ok) fail(where, `"${key}" must be a non-empty list of non-empty strings`);
   }
   if (!KEYS.some((key) => when[key] !== undefined)) fail(where, `at least one of ${KEYS.join(' / ')} is required`);
-  return Object.fromEntries(KEYS.filter((key) => when[key] !== undefined).map((key) => [key, when[key].map(String)]));
+  const text = (item) => (Array.isArray(item) ? item.map(String) : String(item));
+  return Object.fromEntries(KEYS.filter((key) => when[key] !== undefined).map((key) => [key, when[key].map(text)]));
 }
 
 /** The lifecycle keys a case and an exception rule share. */
