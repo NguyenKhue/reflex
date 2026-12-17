@@ -40,12 +40,12 @@ const DEVICE_TOOL_SPECS = [
   { name: 'system_key', args: { key: 'home|back|notifications|quick_settings|collapse' }, desc: 'Android-only: go to the home screen, press Back, or open / close the notification shade or Quick Settings, outside the app' },
   { name: 'system_wait_text', args: { text: 'visible text or content description', exact: false, checked: 'true|false (optional: a switch-like node such as a Quick Settings tile must be on / off)', within: 'exact label of a container, e.g. a widget name (optional)', timeout: 10000 }, desc: 'Android-only: wait for a text in any window (home screen widgets, the shade, a launcher dialog), not just the app' },
   { name: 'system_wait_any_text', args: { texts: ['…'], exact: false, within: 'exact label of a container (optional)', timeout: 3000 }, desc: 'Android-only: which of several texts shows in any window; never fails, value is the match or "" (use with saveAs + when)' },
-  { name: 'system_tap_text', args: { text: 'visible text or content description', exact: false, within: 'exact label of a container, e.g. a widget name (optional)', timeout: 5000, index: 0 }, desc: 'Android-only: tap a text in any window through adb (a widget button, a Quick Settings tile, a launcher dialog), also when the tap leaves the app' },
+  { name: 'system_tap_text', args: { text: 'visible text or content description', exact: false, within: 'exact label of a container, e.g. a widget name (optional)', checked: 'true|false: only a switch in that state, e.g. a Quick Settings tile rather than an app icon with the same label (optional)', timeout: 5000, index: 0 }, desc: 'Android-only: tap a text in any window through adb (a widget button, a Quick Settings tile, a launcher dialog), also when the tap leaves the app' },
   { name: 'system_capture_text', args: { pattern: 'regex over texts and descriptions', within: 'exact label of a container (optional)', timeout: 5000 }, desc: 'Android-only: the first text in any window matching a regexp, as the step value (saveAs it, then compare after an action)' },
   { name: 'device_time', args: { addMinutes: 0, roundUpTo: 1, format: '%H:%M (%H %-H hour, %M %-M minute; %- drops the leading zero)', at: 'H:mm to reformat instead of reading the clock (optional)' }, desc: "the device clock (plus addMinutes, rounded up to roundUpTo minutes) as the step value, e.g. a reminder a few minutes from now; with `at`, reformats a time saved earlier, so an hour label and a minute label always come from one reading" },
   { name: 'system_expand_notification', args: { title: 'notification title (or a list of alternatives)', until: 'text that shows once it is expanded, e.g. an action', timeout: 10000 }, desc: "Android-only: in the open shade, expand the notification whose row holds the title, by its own expand button (found by id, so in any language), unless `until` already shows in that row; then wait for `until`. A One UI shade shows a notification's actions only once it is expanded" },
   { name: 'system_assert_absent', args: { text: 'visible text or content description', exact: false, timeout: 3000 }, desc: 'Android-only: assert a text is gone from every window' },
-  { name: 'system_scroll_to_text', args: { text: 'visible text (or a list of alternatives)', direction: 'left|right|up|down', fy: 0.5, maxSwipes: 4, required: true }, desc: 'Android-only: swipe across the whole screen (launcher pages, Quick Settings pages) until a text shows in any window; required: false never fails and leaves value "" when it is not found' },
+  { name: 'system_scroll_to_text', args: { text: 'visible text (or a list of alternatives)', direction: 'left|right|up|down', fy: 0.5, maxSwipes: 4, required: true, checked: 'true|false (optional), as system_tap_text' }, desc: 'Android-only: swipe across the whole screen (launcher pages, Quick Settings pages) until a text shows in any window; required: false never fails and leaves value "" when it is not found' },
   { name: 'keyboard', args: { action: 'enter|dismiss' }, desc: 'press the on-screen keyboard action key (enter: submits a search field and closes the keyboard) or hide it (dismiss); unlike back it never leaves the screen' },
   { name: 'clear_logcat', args: {}, desc: 'Android-only: clear the logcat buffer' },
   { name: 'expect_logcat', args: { pattern: 'regex', timeout: 60000 }, desc: 'Android-only: wait for a regexp to appear in logcat' },
@@ -658,13 +658,13 @@ function createDeviceSession({ backend, jev = null, reportDir, appDefaults = {},
       });
     },
 
-    async system_tap_text({ text, exact = false, within, timeout = 5000, index = 0 } = {}) {
+    async system_tap_text({ text, exact = false, within, checked, timeout = 5000, index = 0 } = {}) {
       if (typeof backend.systemTap !== 'function') return { ok: false, error: 'this device backend cannot tap outside the app' };
       return attempt(async () => {
-        const { nodes } = await waitSystem({ text, exact, within, timeout });
+        const { nodes } = await waitSystem({ text, exact, within, checked, timeout });
         const i = Number(index) || 0;
         const node = i < 0 ? nodes[nodes.length + i] : nodes[i];
-        if (!node || !node.rect) return { ok: false, found: false, error: `no element with text "${text}"${within ? ` inside "${[].concat(within).join('" / "')}"` : ''} in any window` };
+        if (!node || !node.rect) return { ok: false, found: false, error: `no element with text "${text}"${within ? ` inside "${[].concat(within).join('" / "')}"` : ''} ${checked === undefined ? '' : ` (checked: ${checked})`} in any window` };
         await backend.systemTap({ x: node.rect.x + node.rect.width / 2, y: node.rect.y + node.rect.height / 2 });
         return { ok: true, found: true, label: node.text };
       });
@@ -768,7 +768,7 @@ function createDeviceSession({ backend, jev = null, reportDir, appDefaults = {},
       }
     },
 
-    async system_scroll_to_text({ text, direction = 'left', fy = 0.5, maxSwipes = 4, required = true } = {}) {
+    async system_scroll_to_text({ text, direction = 'left', fy = 0.5, maxSwipes = 4, required = true, checked } = {}) {
       if (typeof backend.systemSwipe !== 'function') return { ok: false, error: 'this device backend cannot swipe outside the app' };
       const max = Math.max(0, Number(maxSwipes) || 0);
       return attempt(async () => {
@@ -778,7 +778,7 @@ function createDeviceSession({ backend, jev = null, reportDir, appDefaults = {},
         const passes = opposite ? [[direction, max], [opposite, max * 2]] : [[direction, max]];
         for (const [way, swipes] of passes) {
           for (let swipe = 0; swipe <= swipes; swipe += 1) {
-            const { nodes } = await waitSystem({ text, timeout: 0 });
+            const { nodes } = await waitSystem({ text, checked, timeout: 0 });
             if (nodes.length) return { ok: true, found: true, label: nodes[0].text, value: nodes[0].text };
             if (swipe === swipes) break;
             await backend.systemSwipe(way, { fy });
