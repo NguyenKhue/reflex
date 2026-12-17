@@ -146,6 +146,8 @@ App findings on iOS (not fixed, the copy is a design decision):
 
 ## Last full run
 
+Rerun after the iOS fixes (row-wide `swipe_within`, key-by-key typing), same build, emulator-5554, 2026-12-17 15:25: **28 of 28 passed** without `checkin_20min` and `widgets_home` (20 min), then `widgets_home` alone after re-pinning the widgets and the tile (the emulator came back from an older snapshot): pass, 199 s.
+
 `develop` e14b1fb (renamed to ClamTone), emulator-5554, 2026-12-17 12:10: **29 of 29 passed** without `checkin_20min`
 (25 min; `checkin_20min` passed on its own in the run before, 1230 s). `sleep_morning` (in `plans/clamtone_seeded/`)
 passed 3 of 3 after its seed. The run before it, at 11:18, was 27 of 28: `first_run_measure` hit "ClamTone isn't
