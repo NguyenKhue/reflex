@@ -135,7 +135,7 @@ Three plans stay Android-only for now:
 | Plan | Why not on iOS |
 |---|---|
 | `safety_notifications`, `you_delete_everything` | they turn reminders on and off, and on iOS the switches stay disabled until notifications are allowed. After "Not now" on the prime, the app never asks again (only `NotificationPrimeViewModel` calls `request()`), and the banner's "Open settings" opens Settings, where iOS lists no Notifications item for an app that never asked. Reported to the app (below) |
-| `premium_gates` | on iOS the Measure again leg lands on You instead of Premium when it runs after Premium from the PDF export was opened and closed. A pause after Close makes a short plan pass but not the whole plan; a script doing the same taps by hand never fails. Not found to be an app bug; the Android run covers the leg |
+| `premium_gates` | on iOS the Measure again leg lands on You instead of Premium when it runs after Premium from the PDF export was opened and closed. A pause after Close makes a short plan pass but not the whole plan; a script doing the same taps by hand never fails. A screen recording (2026-12-17) shows the Sound profile page fully in place, then, right after the tap on Measure again, slid about 60 % to the right over You and frozen there for 10 s or more: a pop transition that started and never finished, and reflex then reads You. Tapping the on-screen back arrows instead of system back (no edge swipe in the whole plan) does not change it. Cause not found; the Android run covers the leg |
 
 `mix_limit_delete` runs on iOS since reflex types key by key when the simulator has no keyboard HID service, and `swipe_within … within: saved_mix` drags across the whole tagged row instead of the short title inside it.
 
