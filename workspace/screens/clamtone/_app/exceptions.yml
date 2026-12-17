@@ -23,6 +23,13 @@
   do: { tap: "Dismiss" }
   status: verified
 
+# The same validator opened to its full page (a tap or swipe that landed on the pop-up): no Dismiss, only a close X.
+# Back closes it, and is not a tap on the ad.
+- id: admob_native_validator_page
+  when: { allText: [ "AdMob native ad validator", "implementation issues found" ], noneText: [ "Dismiss" ] }
+  do: { back: true }
+  status: draft
+
 # Debug builds only: the app-open TEST ad (label "Test Ad", Google's test unit) shown when the app comes back to the
 # foreground (a widget opening the journal). "Continue to app" is the ad's own close control, not a tap on the ad.
 - id: admob_app_open_test_ad

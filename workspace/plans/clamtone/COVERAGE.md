@@ -121,6 +121,17 @@ the alarm (`--skip checkin,reminder`).
 
 ## Last full run
 
-`develop` e14b1fb (renamed to ClamTone), emulator-5554, 2026-12-16/17: 26 of 29 passed in the suite. `mix_limit_delete`
-and `pack_ad_unlock` failed in the suite and passed when run alone (flaky in the suite, not fixed);
-`widgets_home` passed twice after the fix above. The M21 was not run on this build.
+`develop` e14b1fb (renamed to ClamTone), emulator-5554, 2026-12-17, after the fixes below: 27 of 28 passed without
+`checkin_20min` (it passed on its own in the run before, 1230 s). `first_run_measure` hit "ClamTone isn't responding"
+on its cold start and passed when run alone (25 s); see the starved-emulator note below.
+
+- `pack_ad_unlock` failed in the suite: one screen read failed while the rewarded ad closed ("accessibility capture
+  remained incomplete") and the wait gave up at once. Fixed in reflex: `wait_text` / `wait_any_text` read again while
+  the wait has time left.
+- `mix_limit_delete` failed in the suite twice: the AdMob native validator popped up over the RECENT rows and the
+  swipe opened its full page (no Dismiss there), and "Save mix" was refused as covered while the keyboard was still
+  closing after Enter. Fixed: the delete legs close the validator first, a rule closes its full page with Back, and
+  reflex reads the screen again and retries a tap refused as covered.
+- A starved emulator (the Mac swapping 11 of 12 GB) shows as frames of 3–12 s in the launcher and SystemUI and as
+  ANRs in ClamTone with the main thread Runnable (Compose measure, reading the APK on startup): widget taps are then
+  lost. Not an app bug on that evidence; rerun on a quieter machine before reading a widget or first-run failure.

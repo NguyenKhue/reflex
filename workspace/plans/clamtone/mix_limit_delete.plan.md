@@ -59,6 +59,10 @@ flow:
     to: main/listen
     intent: "Saved: Reflex mix is in RECENT; swipe it left and Delete it. Full: swipe the first saved mix, Cancel keeps it"
     steps:
+      # Debug builds only: the AdMob native validator pops up a few seconds after Listen opens, over the RECENT rows.
+      # A swipe that lands on it opens its full page and this Listen → Listen leg cannot run again. Close it first.
+      - { tool: wait_any_text, args: { texts: [ "AdMob native ad validator" ], timeout: 6000, required: false }, saveAs: validator }
+      - { tool: tap_text, args: { text: "Dismiss", exact: true }, when: { value: "{validator}", match: "." } }
       - { tool: scroll_to_text, args: { text: "Reflex mix" }, when: { value: "{limited}", match: "^$" } }
       - { tool: swipe_within, args: { text: "Reflex mix", within: saved_mix, fx1: 0.9, fy1: 0.5, fx2: 0.1, fy2: 0.5, durationMs: 400 }, when: { value: "{limited}", match: "^$" } }
       - { tool: swipe_within, args: { text: [ "layers ·", "lớp ·" ], within: saved_mix, fx1: 0.9, fy1: 0.5, fx2: 0.1, fy2: 0.5, durationMs: 400 }, when: { value: "{limited}", match: "." } }
@@ -80,6 +84,10 @@ teardown:
       to: main/listen
       intent: "Delete a leftover Reflex mix (only one that played is listed)"
       steps:
+        # Debug builds only: the AdMob native validator pops up a few seconds after Listen opens, over the RECENT rows.
+        # A swipe that lands on it opens its full page and this Listen → Listen leg cannot run again. Close it first.
+        - { tool: wait_any_text, args: { texts: [ "AdMob native ad validator" ], timeout: 6000, required: false }, saveAs: validator }
+        - { tool: tap_text, args: { text: "Dismiss", exact: true }, when: { value: "{validator}", match: "." } }
         - { tool: scroll_to_text, args: { text: "Reflex mix", maxSwipes: 3 } }
         - { tool: swipe_within, args: { text: "Reflex mix", within: saved_mix, fx1: 0.9, fy1: 0.5, fx2: 0.1, fy2: 0.5, durationMs: 400 } }
         - { tool: tap_text, args: { text: "@string/listen_delete_mix_confirm", exact: true } }
