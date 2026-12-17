@@ -5,6 +5,8 @@ deliberately left out. Run the whole set with `reflex run plans/clamtone/ --seri
 ClamTone widgets on its home screen add `--skip widgets_home`. `checkin_20min` waits 20 minutes: run it on its own
 (`--match checkin`) and leave it out of the everyday run with `--skip checkin`; `reminder_unwind` waits 3–17 minutes for
 the alarm (`--skip checkin,reminder`).
+`plans/clamtone_seeded/` holds the plans that need data a run cannot make through the app (SL-03 needs a night that
+ended this morning): run each right after its seed script, as the plan says.
 
 ## Covered
 
@@ -30,6 +32,7 @@ the alarm (`--skip checkin,reminder`).
 | Profile | Sound profile page | `premium_gates` | "Listen to this profile" plays and stops |
 | Sleep | Sleep tab, a night, hold to unlock (SL-01/02) | `sleep_session` | starts, 2-s hold unlocks, stops |
 | Sleep | Smart Fade-out (Premium row) | `sleep_smart_fade` | on the free plan it opens Premium "Smart Fade-out / that fades as you fall asleep"; Close returns |
+| Sleep | Morning summary (SL-03): opens by itself, the night's numbers, an answer → Save to journal → How is today; once per night | `sleep_morning` in `plans/clamtone_seeded/` | run after `seed_morning_night.sh` (puts one ended night in the debug app's database, no clock change; 04:00–14:59 only). Not in the everyday suite |
 | Journal | How is today, 30-day report (JR-02/03) | `journal_log` | an entry saved, the report opens |
 | You | Pages: Safe listening, Notifications, Widgets, Help | `you_pages` | each opens and returns |
 | You | Check headphones when starting, Reduce motion, High contrast | `you_settings` | switches change; with the check on, Play without headphones asks first and Cancel plays nothing |
@@ -48,7 +51,6 @@ the alarm (`--skip checkin,reminder`).
 
 | Feature | Why not | What checks it instead |
 |---|---|---|
-| SL-03 morning screen | shows only between 04:00 and 14:59 on the morning after a night started 18:00–03:59; a run would have to change the device clock (a system setting) | `SleepViewModelsTest` (23 tests, 9 on the morning: the window, naps, after-midnight starts, seen/running/taken-back nights, summary, save, skip) — passed on `feature/v7-ui-refine` |
 | HM-01c offline state | not reachable on a device today: it shows when the saved-mix store fails to load, and that store is the local database (`ListenViewModel.observeMixes`), so turning the network off does not show it | `ListenViewModelTest.retry_after_a_failed_load_shows_the_library_once_it_arrives` (47 tests) — passed |
 | N3–N6 reminders at their time | N3 skips a day with a journal entry and the one-a-day cap defers it behind other reminders; N4 is due 30 days after a measurement, N5 on Sunday 19:00 (N2 is on a device: `reminder_unwind`) | `core:notifications` tests (58: policy, coordinator, Android scheduler, receivers) — passed |
 | Buying, Continue on Premium, a restore that finds a purchase | a plan never buys; restoring is covered only up to "nothing to restore" / store not available | every entry point's title and Close |
