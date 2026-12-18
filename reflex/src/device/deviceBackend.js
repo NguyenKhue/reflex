@@ -756,8 +756,10 @@ function createDeviceBackend({
     async back() {
       const client_ = await getClient();
       // System back can leave the app on some screens; the agent loop treats it as
-      // any other action and the snapshot decides what happened.
-      await settling((options) => client_.command.back({ ...selection(), ...options }));
+      // any other action and the snapshot decides what happened. Like a press it does not settle unless
+      // settleAfterPress: on SM-M215F a settled back took 1.56 s, an unsettled one 0.23 s (2026-12-18).
+      if (!settleAfterPress) await client_.command.back({ ...selection(), settle: false, timeoutMs: actionTimeoutMs });
+      else await settling((options) => client_.command.back({ ...selection(), ...options }));
       return { ok: true };
     },
 

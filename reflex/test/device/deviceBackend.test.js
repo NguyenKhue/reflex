@@ -95,7 +95,7 @@ test('actions carry the pinned ref and the shared settle options', async () => {
   await backend.back();
 
   const settle = { settle: true, settleQuietMs: 111, timeoutMs: 222 };
-  // A press does not wait for a quiet UI (the runner reads the screen next anyway); fill and back still do.
+  // A press or back does not wait for a quiet UI (the runner reads the screen next anyway); fill still does.
   const noSettle = { settle: false, timeoutMs: 222 };
   assert.deepEqual(client.calls.press[0], { platform: 'android', serial: SERIAL, ref: '@e17-s7', ...noSettle });
   assert.deepEqual(client.calls.press[1], { platform: 'android', serial: SERIAL, selector: 'label="Huỷ"', ...noSettle });
@@ -104,7 +104,7 @@ test('actions carry the pinned ref and the shared settle options', async () => {
   assert.equal(client.calls.scroll[0].direction, 'up');
   assert.equal(client.calls.scroll[0].amount, undefined);
   assert.equal(client.calls.scroll[1].amount, 0.5);
-  assert.deepEqual(client.calls.back[0], { platform: 'android', serial: SERIAL, ...settle });
+  assert.deepEqual(client.calls.back[0], { platform: 'android', serial: SERIAL, ...noSettle });
 
   await assert.rejects(() => backend.press(), /an action needs a target/);
   await assert.rejects(() => backend.press({}), /unsupported target/);
