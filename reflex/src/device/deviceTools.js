@@ -123,6 +123,23 @@ function scopeTo(snapshot, nodes, within) {
 }
 
 /**
+ * The box of the smallest element carrying test id `within` around `node`'s centre, or null. A
+ * swipe "within" a tagged row drags across the row: on iOS the match is often a short text inside
+ * it, and a drag across that text is too short to swipe the row away (ClamTone, 2026-12-17).
+ */
+function containerBox(snapshot, node, within) {
+  if (!within || !node || !node.rect) return null;
+  const x = node.rect.x + (node.rect.width || 0) / 2;
+  const y = node.rect.y + (node.rect.height || 0) / 2;
+  const boxes = ((snapshot && snapshot.nodes) || [])
+    .filter((each) => each.identifier && isTestId(each.identifier, String(within)) && each.rect)
+    .map((each) => each.rect)
+    .filter((rect) => x >= rect.x && x <= rect.x + (rect.width || 0) && y >= rect.y && y <= rect.y + (rect.height || 0));
+  boxes.sort((a, b) => (a.width * a.height) - (b.width * b.height));
+  return boxes[0] || null;
+}
+
+/**
  * On / off of a node or of the smallest switch-like node around it: a Quick Settings tile is a
  * checkable container whose label sits in a child text ("CalmTone"). null when there is none.
  */
@@ -413,11 +430,11 @@ function createDeviceSession({ backend, jev = null, reportDir, appDefaults = {},
       const inside = (value) => Number.isFinite(Number(value)) && Number(value) >= 0 && Number(value) <= 1;
       if (![fx1, fy1, fx2, fy2].every(inside)) return { ok: false, error: 'swipe_within needs fx1, fy1, fx2, fy2 between 0 and 1' };
       if (!backend.swipe) return { ok: false, error: 'this backend cannot swipe' };
-      const { nodes } = await waitFor({ text, exact, timeout, within });
+      const { nodes, snapshot } = await waitFor({ text, exact, timeout, within });
       // The same text can label two things on one screen (a title and a list row): index picks one.
       const i = Number(index) || 0;
       const node = i < 0 ? nodes[nodes.length + i] : nodes[i];
-      const rect = node && node.rect;
+      const rect = containerBox(snapshot, node, within) || (node && node.rect);
       if (!rect || !Number.isFinite(rect.width) || !Number.isFinite(rect.height)) {
         return { ok: false, found: false, error: `no element with text "${text}" and a box to swipe in` };
       }

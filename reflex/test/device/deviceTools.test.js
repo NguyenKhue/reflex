@@ -932,6 +932,22 @@ test('swipe_within passes durationMs on for a slow drag, and nothing when it is 
   ]);
 });
 
+test('swipe_within with within drags across the tagged row, not across the small text matched inside it', async () => {
+  const raw = fixtures.homeRaw();
+  raw.nodes.push({ ...raw.nodes[1], ref: 'e97', label: 'row button', value: 'row button', identifier: 'saved_mix', rect: { x: 0, y: 100, width: 1000, height: 120 } });
+  raw.nodes.push({ ...raw.nodes[1], ref: 'e98', label: 'Reflex mix', value: 'Reflex mix', rect: { x: 20, y: 110, width: 200, height: 30 } });
+  const { backend, session } = sessionFor(raw);
+  const calls = [];
+  backend.swipe = async (...args) => { calls.push(args); return { ok: true }; };
+
+  await session.swipe_within({ text: 'Reflex mix', exact: true, within: 'saved_mix', fx1: 0.9, fy1: 0.5, fx2: 0.1, fy2: 0.5, timeout: 5 });
+  await session.swipe_within({ text: 'Reflex mix', exact: true, fx1: 0.9, fy1: 0.5, fx2: 0.1, fy2: 0.5, timeout: 5 });
+  assert.deepEqual(calls, [
+    [{ x: 900, y: 160 }, { x: 100, y: 160 }],
+    [{ x: 200, y: 125 }, { x: 40, y: 125 }],
+  ]);
+});
+
 test('fill does not retype a field that already holds the value, and still types a different one', async () => {
   const raw = fixtures.homeRaw();
   raw.nodes.push({ ...raw.nodes[1], ref: 'e97', type: 'android.widget.EditText', label: 'ab@c.de', value: 'ab@c.de', editable: true, hintShowing: false });

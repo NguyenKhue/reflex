@@ -360,6 +360,30 @@ test('iOS: a Compose field is tapped at its trailing edge, emptied and typed one
   assert.deepEqual(await ios.fill(field, '000000'), { ok: false, error: 'the field could not be emptied before typing' });
 });
 
+test('iOS: a labelled field XCTest cannot clear (no keyboard HID on the simulator) is typed key by key instead', async () => {
+  const client = fakeClient();
+  const calls = [];
+  client.interactions.press = async (args) => calls.push(['press', args.x, args.y]);
+  let value = 'My sound';
+  const rect = { x: 24, y: 400, width: 354, height: 52 };
+  client.capture.snapshot = async () => ({ nodes: [{ index: 0, type: 'TextView', label: 'Mix name', value, rect, ref: 'e1' }] });
+  client.interactions.type = async (args) => {
+    calls.push(args.text);
+    value = args.text === '\b' ? value.slice(0, -1) : value + args.text;
+  };
+  client.interactions.fill = async () => { throw new Error('simulator text clear could not send keyboard HID events: the simulator has no usable keyboard HID service'); };
+  const ios = createDeviceBackend({ platform: 'ios', udid: 'SIM-1', appId: APP, clientFactory: () => client, minCharDelayMs: 1 });
+  const field = normalizeSnapshot({ nodes: [{ index: 0, type: 'TextView', label: 'Mix name', value: 'My sound', rect, ref: 'e1' }] }, APP).nodes[0];
+  assert.deepEqual(await ios.fill(field, 'Rx'), { ok: true });
+  assert.equal(value, 'Rx');
+  assert.deepEqual(calls[0], ['press', 372, 426]);
+  assert.equal(calls.filter((call) => call === '\b').length, 8);
+
+  // Any other failure is still a failure.
+  client.interactions.fill = async () => { throw new Error('element not found'); };
+  await assert.rejects(ios.fill(field, 'Rx'), /element not found/);
+});
+
 test('iOS: a Compose field the keyboard slid up is tapped again where it is now, never where it was', async () => {
   const client = fakeClient();
   const calls = [];

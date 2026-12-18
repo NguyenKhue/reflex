@@ -124,19 +124,20 @@ ended this morning): run each right after its seed script, as the plan says.
 
 ## iOS
 
-21 of the 30 plans also run on the iOS Simulator (`platforms: [android, ios]`), from the same screens and strings:
+22 of the 30 plans also run on the iOS Simulator (`platforms: [android, ios]`), from the same screens and strings:
 `reflex run plans/clamtone/ --platform ios --udid <simulator> --skip checkin,you_data,pack_ad_unlock,reminder_unwind,widgets_`.
 The workspace's `apps.clamtone.ios.bundleId` is `dev.lowtide.clamtone` (the workspace file is skip-worktree here: add
 it on a new machine). Last run, `develop` e14b1fb, iPhone 17 / iOS 27.2, 2026-12-17: **19 of 19 run in the suite
-passed**, plus `first_run_prime` (320 s) in the run before; `checkin_20min` on its own (`--match checkin`, 1207 s). All 21 have passed on iOS.
+passed**, plus `first_run_prime` (320 s) in the run before; `checkin_20min` on its own (`--match checkin`, 1207 s). All 22 have passed on iOS (`mix_limit_delete`: twice in a row after the fixes below).
 
-Four plans stay Android-only for now:
+Three plans stay Android-only for now:
 
 | Plan | Why not on iOS |
 |---|---|
 | `safety_notifications`, `you_delete_everything` | they turn reminders on and off, and on iOS the switches stay disabled until notifications are allowed. After "Not now" on the prime, the app never asks again (only `NotificationPrimeViewModel` calls `request()`), and the banner's "Open settings" opens Settings, where iOS lists no Notifications item for an app that never asked. Reported to the app (below) |
-| `mix_limit_delete` | it types a mix name; agent-device cannot clear or type in this simulator ("no usable keyboard HID service", iOS 27.2) |
-| `premium_gates` | on iOS, after Premium from the PDF export is closed, the tap on Measure again on the profile page does nothing and the run falls back to Premium from You. The same steps without the earlier legs, and the same path in a script, open the right Premium: the cause is not found yet |
+| `premium_gates` | on iOS the Measure again leg lands on You instead of Premium when it runs after Premium from the PDF export was opened and closed. A pause after Close makes a short plan pass but not the whole plan; a script doing the same taps by hand never fails. A screen recording (2026-12-17) shows the Sound profile page fully in place, then, right after the tap on Measure again, slid about 60 % to the right over You and frozen there for 10 s or more: a pop transition that started and never finished, and reflex then reads You. Tapping the on-screen back arrows instead of system back (no edge swipe in the whole plan) does not change it. Navigation 3's `isPop` (ui 1.2.0) is false for a push, so this is not the push animating backwards: a pop that stops mid-way matches a predictive-back gesture (seekable, follows its progress) that started and never ended or was cancelled. What starts it is not found; the Android run covers the leg |
+
+`mix_limit_delete` runs on iOS since reflex types key by key when the simulator has no keyboard HID service, and `swipe_within … within: saved_mix` drags across the whole tagged row instead of the short title inside it.
 
 App findings on iOS (not fixed, the copy is a design decision):
 - `notify_denied_title` says "Notifications are off in **Android**" in all 9 languages, and `prime_note` says "Next,
@@ -144,6 +145,8 @@ App findings on iOS (not fixed, the copy is a design decision):
 - The notification permission can never be asked again after "Not now" (above).
 
 ## Last full run
+
+Rerun after the iOS fixes (row-wide `swipe_within`, key-by-key typing), same build, emulator-5554, 2026-12-17 15:25: **28 of 28 passed** without `checkin_20min` and `widgets_home` (20 min), then `widgets_home` alone after re-pinning the widgets and the tile (the emulator came back from an older snapshot): pass, 199 s.
 
 `develop` e14b1fb (renamed to ClamTone), emulator-5554, 2026-12-17 12:10: **29 of 29 passed** without `checkin_20min`
 (25 min; `checkin_20min` passed on its own in the run before, 1230 s). `sleep_morning` (in `plans/clamtone_seeded/`)

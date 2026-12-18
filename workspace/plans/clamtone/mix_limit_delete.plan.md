@@ -1,7 +1,7 @@
 ---
 name: clamtone_mix_limit_delete
 app: clamtone
-platforms: [android]
+platforms: [android, ios]
 goal: "Saving a mix from the Mixer: under the free plan's three it is saved, Sleep's Sound picker lists it, a night with it puts it in Listen's RECENT, where swiping it left then Delete removes it everywhere; with three saved the sheet offers Premium instead (Close returns to the Mixer) and a swiped mix's Delete asks first, Cancel keeps it"
 request: "v7 SV-01 save and its free limit, HM-01 swipe to delete"
 status: draft

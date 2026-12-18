@@ -92,6 +92,7 @@ const COMPOSE_CLEAR_ROUNDS = 3;
  * phone) stays out of Jev state and traces like any other field's. Focused, the same field may
  * surface as a `TextView` whose label repeats its value, which XCTest cannot type into either.
  */
+const NO_KEYBOARD_HID = /keyboard HID/i;
 const COMPOSE_FIELD_TYPES = new Set(['Other', 'TextView']);
 function isComposeField(node) {
   if (!node || !COMPOSE_FIELD_TYPES.has(node.type) || node.identifier || !node.rect) return false;
@@ -651,7 +652,7 @@ function createDeviceBackend({
         return { ok: true };
       }
       const client_ = await getClient();
-      if (platform === 'ios' && isComposeField(target)) {
+      const fillByKeys = async () => {
         // XCTest cannot clear a Compose field: a tap on its middle leaves the caret mid-text, so
         // "clear and type" keeps the tail. Tap its trailing edge (caret at the end), then delete
         // what the field reports holding until it reads empty, and only then type.
@@ -691,7 +692,8 @@ function createDeviceBackend({
           await typeKeys(keys.slice(1), pause);
         }
         return { ok: true };
-      }
+      };
+      if (platform === 'ios' && isComposeField(target)) return fillByKeys();
       try {
         // iOS: agent-device compares the field with the typed text and fails on a field that
         // formats itself ("2000" shows as "2.000"); fill() in deviceTools reads it back itself.
@@ -701,6 +703,9 @@ function createDeviceBackend({
         // returns, and XCTest records that as a failure although every key landed. The caller
         // reads the field back / identifies the next screen, which is the real verdict.
         const message = String(error && error.message);
+        // A simulator without a keyboard HID service cannot clear a field through XCTest
+        // (iOS 27.2): the same caret-at-the-end, delete, type-key-by-key path Compose fields take.
+        if (platform === 'ios' && NO_KEYBOARD_HID.test(message)) return fillByKeys();
         if (platform === 'ios' && XCTEST_TYPE_FAILURE.test(message)) return { ok: true, uncertain: true };
         // The iOS runner checks the field itself, unconditionally, and its message quotes the
         // typed value. It misreads fields that format themselves ("2000" shows "2.000") or submit
