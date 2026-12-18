@@ -278,6 +278,7 @@ function createDeviceBackend({
   clientFactory,
   adbPath = 'adb',
   settleQuietMs = 250,
+  settleAfterPress = process.env.REFLEX_PRESS_SETTLE === '1',
   actionTimeoutMs = 8000,
   // How long a settling action waits for the UI to go quiet. An app with ambient motion (a wave
   // that runs until 5 s without a touch) is never quiet, so every press would wait out the whole
@@ -394,8 +395,12 @@ function createDeviceBackend({
 
   /** A press either waits for the UI to go quiet or fires straight into the next command. */
   /** A press either waits for the UI to go quiet (see settling) or fires straight into the next command. */
+  // A press does not wait for the UI to settle unless asked (REFLEX_PRESS_SETTLE=1 or settleAfterPress): the
+  // runner reads the screen right after every action anyway, and agent-device still waits for the target
+  // to stop moving before it taps. The settle cost 1.2 s of a 1.8 s press on SM-M215F (2026-12-18); five
+  // ClamTone plans went from 462 s to 321 s without it, all passing.
   function pressWith(client_, args, settle) {
-    if (settle === false) return client_.interactions.press({ ...args, settle: false, timeoutMs: actionTimeoutMs });
+    if (settle === false || !settleAfterPress) return client_.interactions.press({ ...args, settle: false, timeoutMs: actionTimeoutMs });
     return settling((options) => client_.interactions.press({ ...args, ...options }));
   }
 

@@ -95,9 +95,11 @@ test('actions carry the pinned ref and the shared settle options', async () => {
   await backend.back();
 
   const settle = { settle: true, settleQuietMs: 111, timeoutMs: 222 };
-  assert.deepEqual(client.calls.press[0], { platform: 'android', serial: SERIAL, ref: '@e17-s7', ...settle });
-  assert.deepEqual(client.calls.press[1], { platform: 'android', serial: SERIAL, selector: 'label="Huỷ"', ...settle });
-  assert.deepEqual(client.calls.press[2], { platform: 'android', serial: SERIAL, x: 10, y: 20, ...settle });
+  // A press does not wait for a quiet UI (the runner reads the screen next anyway); fill and back still do.
+  const noSettle = { settle: false, timeoutMs: 222 };
+  assert.deepEqual(client.calls.press[0], { platform: 'android', serial: SERIAL, ref: '@e17-s7', ...noSettle });
+  assert.deepEqual(client.calls.press[1], { platform: 'android', serial: SERIAL, selector: 'label="Huỷ"', ...noSettle });
+  assert.deepEqual(client.calls.press[2], { platform: 'android', serial: SERIAL, x: 10, y: 20, ...noSettle });
   assert.deepEqual(client.calls.fill[0], { platform: 'android', serial: SERIAL, ref: '@e17-s7', text: '0900000099', delayMs: 150, ...settle });
   assert.equal(client.calls.scroll[0].direction, 'up');
   assert.equal(client.calls.scroll[0].amount, undefined);
@@ -509,14 +511,14 @@ test('a ref that never comes to rest is pressed at the centre of its box (agent-
 
 test('a settling action waits at most 2 s for a quiet UI by default, never past the action timeout', async () => {
   const client = fakeClient();
-  const backend = createDeviceBackend({ platform: 'android', serial: SERIAL, appId: APP, clientFactory: () => client });
+  const backend = createDeviceBackend({ platform: 'android', serial: SERIAL, appId: APP, clientFactory: () => client, settleAfterPress: true });
   await backend.press({ x: 1, y: 2 });
   assert.equal(client.calls.press[0].timeoutMs, 2000);
   const tight = fakeClient();
-  await createDeviceBackend({ platform: 'android', serial: SERIAL, appId: APP, clientFactory: () => tight, actionTimeoutMs: 500 }).press({ x: 1, y: 2 });
+  await createDeviceBackend({ platform: 'android', serial: SERIAL, appId: APP, clientFactory: () => tight, actionTimeoutMs: 500, settleAfterPress: true }).press({ x: 1, y: 2 });
   assert.equal(tight.calls.press[0].timeoutMs, 500);
   const set = fakeClient();
-  await createDeviceBackend({ platform: 'android', serial: SERIAL, appId: APP, clientFactory: () => set, settleTimeoutMs: 4000 }).press({ x: 1, y: 2 });
+  await createDeviceBackend({ platform: 'android', serial: SERIAL, appId: APP, clientFactory: () => set, settleTimeoutMs: 4000, settleAfterPress: true }).press({ x: 1, y: 2 });
   assert.equal(set.calls.press[0].timeoutMs, 4000);
 });
 
@@ -527,7 +529,7 @@ test('settles that never come are skipped after two, and tried again every eight
     client.calls.press.push(args);
     return args.settle ? { settle: { settled: settles, waitedMs: 2000 } } : {};
   };
-  const backend = createDeviceBackend({ platform: 'android', serial: SERIAL, appId: APP, clientFactory: () => client });
+  const backend = createDeviceBackend({ platform: 'android', serial: SERIAL, appId: APP, clientFactory: () => client, settleAfterPress: true });
   for (let i = 0; i < 10; i += 1) await backend.press({ x: 1, y: 2 });
   const asked = client.calls.press.map((args) => args.settle);
   // Two unsettled answers, then skipped (a short pause instead) except the eighth skipped one, a probe.

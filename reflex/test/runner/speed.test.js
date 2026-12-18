@@ -39,7 +39,7 @@ function mockSession(raw) {
 }
 
 /** A backend whose adb calls are recorded instead of executed (clientFactory never hits a device). */
-function adbBackend({ platform = 'android', fastInput = platform === 'android' } = {}) {
+function adbBackend({ platform = 'android', fastInput = platform === 'android', settleAfterPress = false } = {}) {
   const calls = { press: [], fill: [], adb: [] };
   const client = {
     interactions: {
@@ -58,6 +58,7 @@ function adbBackend({ platform = 'android', fastInput = platform === 'android' }
     minCharDelayMs: 1,
     settleQuietMs: 111,
     actionTimeoutMs: 222,
+    settleAfterPress,
     execFile: (file, argv) => {
       calls.adb.push({ file, argv });
       return '';
@@ -278,13 +279,19 @@ test('iOS and fastInput:false never use adb for typing', async () => {
   assert.equal(off.calls.fill.length, 1);
 });
 
-test('a press still settles by default and skips the wait when asked', async () => {
+test('a press skips the settle wait by default; settleAfterPress brings it back', async () => {
   const { backend, calls } = adbBackend();
-
   await backend.press({ ref: 'e17', pinned: '@e17-s7' });
-  await backend.press({ ref: 'e17', pinned: '@e17-s7' }, { settle: false });
-
+  await backend.press({ ref: 'e17', pinned: '@e17-s7' }, { settle: true });
   assert.deepEqual(calls.press, [
+    { platform: 'android', serial: SERIAL, ref: '@e17-s7', settle: false, timeoutMs: 222 },
+    { platform: 'android', serial: SERIAL, ref: '@e17-s7', settle: false, timeoutMs: 222 }
+  ]);
+
+  const settling = adbBackend({ settleAfterPress: true });
+  await settling.backend.press({ ref: 'e17', pinned: '@e17-s7' });
+  await settling.backend.press({ ref: 'e17', pinned: '@e17-s7' }, { settle: false });
+  assert.deepEqual(settling.calls.press, [
     { platform: 'android', serial: SERIAL, ref: '@e17-s7', settle: true, settleQuietMs: 111, timeoutMs: 222 },
     { platform: 'android', serial: SERIAL, ref: '@e17-s7', settle: false, timeoutMs: 222 }
   ]);
